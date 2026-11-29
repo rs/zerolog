@@ -11,9 +11,13 @@ import (
 )
 
 func isNilValue(e error) bool {
-	switch reflect.TypeOf(e).Kind() {
-	case reflect.Ptr:
-		return reflect.ValueOf(e).IsNil()
+	if e == nil {
+		return true
+	}
+	v := reflect.ValueOf(e)
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return v.IsNil()
 	default:
 		return false
 	}
