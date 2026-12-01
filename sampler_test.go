@@ -205,3 +205,14 @@ func TestRandomSamplerUint32Rates(t *testing.T) {
 		})
 	}
 }
+
+func TestBasicSamplerCounterWrap(t *testing.T) {
+	s := &BasicSampler{N: 3, counter: ^uint32(0) - 2}
+	got := []bool{s.Sample(InfoLevel), s.Sample(InfoLevel), s.Sample(InfoLevel), s.Sample(InfoLevel), s.Sample(InfoLevel), s.Sample(InfoLevel)}
+	want := []bool{false, false, true, false, false, true}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Sample() = %v, want %v", got, want)
+		}
+	}
+}
