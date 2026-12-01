@@ -206,8 +206,9 @@ func appendSlogAttr(event *Event, attr slog.Attr, prefix string) *Event {
 		return event
 	}
 
-	// Skip empty keys for non-group attributes
-	if attr.Key == "" {
+	// Only a zero Attr is dropped. An attr with an empty key but a non-zero
+	// value must still be logged, matching slog.Handler semantics.
+	if attr.Equal(slog.Attr{}) {
 		return event
 	}
 
