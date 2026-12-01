@@ -15,6 +15,9 @@ type SlogHandler struct {
 	attrs  []slogAttr
 }
 
+// slogAttr binds an attribute to the group prefix that was active when it was
+// added. Without this, an attribute added before WithGroup would be silently
+// moved into the new group when the record is handled.
 type slogAttr struct {
 	attr   slog.Attr
 	prefix string
@@ -55,7 +58,8 @@ func (h *SlogHandler) Handle(ctx context.Context, record slog.Record) error {
 		event = event.Ctx(ctx)
 	}
 
-	// Add pre-attached attrs from WithAttrs
+	// Add pre-attached attrs from WithAttrs. Each keeps the group prefix that
+	// was active when WithAttrs was called, per slog.Handler semantics.
 	for _, a := range h.attrs {
 		event = appendSlogAttr(event, a.attr, a.prefix)
 	}
@@ -95,8 +99,8 @@ func (h *SlogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 		return h
 	}
 	h2 := h.clone()
-	for _, attr := range attrs {
-		h2.attrs = append(h2.attrs, slogAttr{attr: attr, prefix: h.prefix})
+	for _, a := range attrs {
+		h2.attrs = append(h2.attrs, slogAttr{attr: a, prefix: h2.prefix})
 	}
 	return h2
 }
