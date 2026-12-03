@@ -1,7 +1,13 @@
 on: [push, pull_request]
 name: Test
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
+    permissions:
+      contents: read
+    timeout-minutes: 15
     strategy:
       matrix:
         go-version: [1.23.x, 1.24.x]
