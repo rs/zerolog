@@ -1,1 +1,0 @@
-[["CtxWithID","/go/pkg-hlog.html#func-CtxWithID",1,1],["CustomHeaderHandler","#func-CustomHeaderHandler",1,1],["EtagHandler","#func-EtagHandler",1,1],["FromRequest","#func-FromRequest",1,1],["HTTPVersionHandler","#func-HTTPVersionHandler",1,1],["HostHandler","#func-HostHandler",1,1],["IDFromCtx","#func-IDFromCtx",1,1],["IDFromRequest","#func-IDFromRequest",1,1]]

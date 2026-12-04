@@ -81,6 +81,6 @@ Levels, from highest to lowest: `panic`, `fatal`, `error`, `warn`, `info`,
 ## Next {#next}
 
 
-- [Context and hooks](https://urelkdubdqwr.github.io/zerolog/context-and-hooks.md) for request-scoped loggers and hooks.
-- [Outputs and sinks](https://urelkdubdqwr.github.io/zerolog/outputs-and-sinks.md) for console output, CBOR and samplers.
+- [Context and hooks](https://rs.github.io/zerolog/context-and-hooks.md) for request-scoped loggers and hooks.
+- [Outputs and sinks](https://rs.github.io/zerolog/outputs-and-sinks.md) for console output, CBOR and samplers.
 - The **Go API** tab for the generated reference of every package.

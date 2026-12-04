@@ -2,7 +2,7 @@
 
 ### Introduction
 
-Path: `/introduction.html`
+Path: `/zerolog/introduction.html`
 
 # Introduction {#introduction}
 
@@ -59,7 +59,7 @@ these docs.
 
 ### Quickstart
 
-Path: `/quickstart.html`
+Path: `/zerolog/quickstart.html`
 
 # Quickstart {#quickstart}
 
@@ -144,14 +144,14 @@ Levels, from highest to lowest: `panic`, `fatal`, `error`, `warn`, `info`,
 ## Next {#next}
 
 
-- [Context and hooks](https://urelkdubdqwr.github.io/zerolog/context-and-hooks.md) for request-scoped loggers and hooks.
-- [Outputs and sinks](https://urelkdubdqwr.github.io/zerolog/outputs-and-sinks.md) for console output, CBOR and samplers.
+- [Context and hooks](https://rs.github.io/zerolog/context-and-hooks.md) for request-scoped loggers and hooks.
+- [Outputs and sinks](https://rs.github.io/zerolog/outputs-and-sinks.md) for console output, CBOR and samplers.
 - The **Go API** tab for the generated reference of every package.
 
 
 ### Context and hooks
 
-Path: `/context-and-hooks.html`
+Path: `/zerolog/context-and-hooks.html`
 
 # Context and hooks {#context-and-hooks}
 
@@ -224,7 +224,7 @@ See the `hlog` package page in the **Go API** tab for the full handler set.
 
 ### Outputs and sinks
 
-Path: `/outputs-and-sinks.html`
+Path: `/zerolog/outputs-and-sinks.html`
 
 # Outputs and sinks {#outputs-and-sinks}
 
@@ -298,7 +298,7 @@ sampled := log.Sample(&zerolog.BasicSampler{N: 10})
 
 ### github.com/rs/zerolog
 
-Path: `/go/package-root.html`
+Path: `/zerolog/go/package-root.html`
 
 # github.com/rs/zerolog
 
@@ -8671,7 +8671,7 @@ func (w *TriggerLevelWriter) WriteLevel(l Level, p []byte) (n int, err error)
 
 ### cmd/prettylog
 
-Path: `/go/pkg-cmd-prettylog.html`
+Path: `/zerolog/go/pkg-cmd-prettylog.html`
 
 # cmd/prettylog
 
@@ -8680,7 +8680,7 @@ Path: `/go/pkg-cmd-prettylog.html`
 
 ### diode
 
-Path: `/go/pkg-diode.html`
+Path: `/zerolog/go/pkg-diode.html`
 
 # diode
 
@@ -8759,7 +8759,7 @@ func (dw Writer) Write(p []byte) (n int, err error)
 
 ### diode/internal/diodes
 
-Path: `/go/pkg-diode-internal-diodes.html`
+Path: `/zerolog/go/pkg-diode-internal-diodes.html`
 
 # diode/internal/diodes
 
@@ -8990,7 +8990,7 @@ WaiterConfigOption can be used to setup the waiter.
 
 ### hlog
 
-Path: `/go/pkg-hlog.html`
+Path: `/zerolog/go/pkg-hlog.html`
 
 # hlog
 
@@ -9159,7 +9159,7 @@ UserAgentHandler adds the request's user-agent as a field to the context's logge
 
 ### hlog/internal/mutil
 
-Path: `/go/pkg-hlog-internal-mutil.html`
+Path: `/zerolog/go/pkg-hlog-internal-mutil.html`
 
 # hlog/internal/mutil
 
@@ -9208,7 +9208,7 @@ WriterProxy is a proxy around an http.ResponseWriter that allows you to hook int
 
 ### internal
 
-Path: `/go/pkg-internal.html`
+Path: `/zerolog/go/pkg-internal.html`
 
 # internal
 
@@ -9642,7 +9642,7 @@ type UnsignedIntTestCase struct {
 
 ### internal/cbor
 
-Path: `/go/pkg-internal-cbor.html`
+Path: `/zerolog/go/pkg-internal-cbor.html`
 
 # internal/cbor
 
@@ -10147,7 +10147,7 @@ AppendUints8 encodes and inserts an array of uint8 values into the dst byte arra
 
 ### internal/cbor/examples
 
-Path: `/go/pkg-internal-cbor-examples.html`
+Path: `/zerolog/go/pkg-internal-cbor-examples.html`
 
 # internal/cbor/examples
 
@@ -10156,7 +10156,7 @@ Path: `/go/pkg-internal-cbor-examples.html`
 
 ### internal/json
 
-Path: `/go/pkg-internal-json.html`
+Path: `/zerolog/go/pkg-internal-json.html`
 
 # internal/json
 
@@ -10597,7 +10597,7 @@ AppendUints8 encodes the input uint8s to json and appends the encoded string lis
 
 ### journald
 
-Path: `/go/pkg-journald.html`
+Path: `/zerolog/go/pkg-journald.html`
 
 # journald
 
@@ -10630,7 +10630,7 @@ NewJournalDWriter returns a zerolog log destination to be used as parameter to N
 
 ### log
 
-Path: `/go/pkg-log.html`
+Path: `/zerolog/go/pkg-log.html`
 
 # log
 
@@ -11173,7 +11173,7 @@ Output:
 
 ### pkgerrors
 
-Path: `/go/pkg-pkgerrors.html`
+Path: `/zerolog/go/pkg-pkgerrors.html`
 
 # pkgerrors
 
@@ -11220,21 +11220,21 @@ zerolog.ErrorStackMarshaler = MarshalStack
 
 ### Go API
 
-Path: `/go.html`
+Path: `/zerolog/go.html`
 
 # Go API
 
-- [github.com/rs/zerolog](https://urelkdubdqwr.github.io/zerolog/go/package-root.md): Package zerolog provides a lightweight logging library dedicated to JSON logging.
-- [github.com/rs/zerolog/cmd/prettylog](https://urelkdubdqwr.github.io/zerolog/go/pkg-cmd-prettylog.md): 
-- [github.com/rs/zerolog/diode](https://urelkdubdqwr.github.io/zerolog/go/pkg-diode.md): Package diode provides a thread-safe, lock-free, non-blocking io.Writer wrapper.
-- [github.com/rs/zerolog/diode/internal/diodes](https://urelkdubdqwr.github.io/zerolog/go/pkg-diode-internal-diodes.md): 
-- [github.com/rs/zerolog/hlog](https://urelkdubdqwr.github.io/zerolog/go/pkg-hlog.md): Package hlog provides a set of http.Handler helpers for zerolog.
-- [github.com/rs/zerolog/hlog/internal/mutil](https://urelkdubdqwr.github.io/zerolog/go/pkg-hlog-internal-mutil.md): Package mutil contains various functions that are helpful when writing http middleware.
-- [github.com/rs/zerolog/internal](https://urelkdubdqwr.github.io/zerolog/go/pkg-internal.md): 
-- [github.com/rs/zerolog/internal/cbor](https://urelkdubdqwr.github.io/zerolog/go/pkg-internal-cbor.md): Package cbor provides primitives for storing different data in the CBOR (binary) format.
-- [github.com/rs/zerolog/internal/cbor/examples](https://urelkdubdqwr.github.io/zerolog/go/pkg-internal-cbor-examples.md): 
-- [github.com/rs/zerolog/internal/json](https://urelkdubdqwr.github.io/zerolog/go/pkg-internal-json.md): 
-- [github.com/rs/zerolog/journald](https://urelkdubdqwr.github.io/zerolog/go/pkg-journald.md): 
-- [github.com/rs/zerolog/log](https://urelkdubdqwr.github.io/zerolog/go/pkg-log.md): Package log provides a global logger for zerolog.
-- [github.com/rs/zerolog/pkgerrors](https://urelkdubdqwr.github.io/zerolog/go/pkg-pkgerrors.md):
+- [github.com/rs/zerolog](https://rs.github.io/zerolog/go/package-root.md): Package zerolog provides a lightweight logging library dedicated to JSON logging.
+- [github.com/rs/zerolog/cmd/prettylog](https://rs.github.io/zerolog/go/pkg-cmd-prettylog.md): 
+- [github.com/rs/zerolog/diode](https://rs.github.io/zerolog/go/pkg-diode.md): Package diode provides a thread-safe, lock-free, non-blocking io.Writer wrapper.
+- [github.com/rs/zerolog/diode/internal/diodes](https://rs.github.io/zerolog/go/pkg-diode-internal-diodes.md): 
+- [github.com/rs/zerolog/hlog](https://rs.github.io/zerolog/go/pkg-hlog.md): Package hlog provides a set of http.Handler helpers for zerolog.
+- [github.com/rs/zerolog/hlog/internal/mutil](https://rs.github.io/zerolog/go/pkg-hlog-internal-mutil.md): Package mutil contains various functions that are helpful when writing http middleware.
+- [github.com/rs/zerolog/internal](https://rs.github.io/zerolog/go/pkg-internal.md): 
+- [github.com/rs/zerolog/internal/cbor](https://rs.github.io/zerolog/go/pkg-internal-cbor.md): Package cbor provides primitives for storing different data in the CBOR (binary) format.
+- [github.com/rs/zerolog/internal/cbor/examples](https://rs.github.io/zerolog/go/pkg-internal-cbor-examples.md): 
+- [github.com/rs/zerolog/internal/json](https://rs.github.io/zerolog/go/pkg-internal-json.md): 
+- [github.com/rs/zerolog/journald](https://rs.github.io/zerolog/go/pkg-journald.md): 
+- [github.com/rs/zerolog/log](https://rs.github.io/zerolog/go/pkg-log.md): Package log provides a global logger for zerolog.
+- [github.com/rs/zerolog/pkgerrors](https://rs.github.io/zerolog/go/pkg-pkgerrors.md):
 
