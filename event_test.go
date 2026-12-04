@@ -731,3 +731,19 @@ func TestEvent_ErrWithStackMarshalerNil(t *testing.T) {
 		t.Errorf("Event.Err() with nil stack marshaler = %q, want %q", got, want)
 	}
 }
+
+type nilFuncError func() string
+
+func (e nilFuncError) Error() string { return e() }
+
+func TestEvent_AnErrWithTypedNilFuncError(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf)
+	var err nilFuncError
+	log.Error().AnErr("err", err).Msg("test")
+	got := buf.String()
+	want := `{"level":"error","message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Event.AnErr() with typed nil func error = %q, want %q", got, want)
+	}
+}
