@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"time"
 
@@ -18,9 +17,11 @@ func isInputFromPipe() bool {
 	return fileInfo.Mode()&os.ModeCharDevice == 0
 }
 
-func processInput(reader io.Reader, writer io.Writer) error {
+const defaultMaxLineSize = 1 << 20
+
+func processInput(reader io.Reader, writer io.Writer, maxLineSize int) error {
 	scanner := bufio.NewScanner(reader)
-	scanner.Buffer(nil, math.MaxInt)
+	scanner.Buffer(nil, maxLineSize+1)
 	for scanner.Scan() {
 		bytesToWrite := scanner.Bytes()
 		_, err := writer.Write(bytesToWrite)
@@ -48,18 +49,30 @@ func main() {
 		"Time format, either 'default' or 'full'",
 	)
 
+	maxLineSize := flag.Int(
+		"max-line-size",
+		defaultMaxLineSize,
+		"Maximum length of an input line in bytes",
+	)
+
 	flag.Parse()
 
 	timeFormat, ok := timeFormats[*timeFormatFlag]
 	if !ok {
 		panic("Invalid time-format provided")
 	}
+	if *maxLineSize < 1 {
+		panic("Invalid max-line-size provided")
+	}
 
 	writer := zerolog.NewConsoleWriter()
 	writer.TimeFormat = timeFormat
 
 	if isInputFromPipe() {
-		_ = processInput(os.Stdin, writer)
+		if err := processInput(os.Stdin, writer, *maxLineSize); err != nil {
+			fmt.Printf("stdin scan: %v", err)
+			os.Exit(1)
+		}
 	} else if flag.NArg() >= 1 {
 		for _, filename := range flag.Args() {
 			// Scan each line from filename and write it into writer
@@ -69,7 +82,7 @@ func main() {
 				os.Exit(1)
 			}
 
-			if err := processInput(reader, writer); err != nil {
+			if err := processInput(reader, writer, *maxLineSize); err != nil {
 				fmt.Printf("%s scan: %v", filename, err)
 				os.Exit(1)
 			}
