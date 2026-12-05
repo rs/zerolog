@@ -55,6 +55,13 @@ func TestDecodeUnsignedInteger64Bit(t *testing.T) {
 	}
 }
 
+func TestDecodeInvalidUTF8String(t *testing.T) {
+	got := decodeUTF8String(getReader("\x6einvalid utf8 \xff"))
+	if want := `"invalid utf8 \ufffd"`; string(got) != want {
+		t.Errorf("DecodeString() = %s, want %s", got, want)
+	}
+}
+
 func TestDecodeString(t *testing.T) {
 	for _, tt := range encodeStringTests {
 		got := decodeUTF8String(getReader(tt.binary))

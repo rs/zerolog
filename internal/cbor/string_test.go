@@ -41,7 +41,6 @@ var encodeStringTests = []struct {
 			"<------------------------------------  This is a 100 character string ----------------------------->" +
 			"<------------------------------------  This is a 100 character string ----------------------------->"},
 	{"emoji \u2764\ufe0f!", "\x6demoji ❤️!", "emoji \u2764\ufe0f!"},
-	{"invalid utf8 \xff", "\x6einvalid utf8 \xff", "invalid utf8 \\ufffd"},
 }
 
 var encodeByteTests = []struct {
@@ -91,13 +90,28 @@ func TestAppendString(t *testing.T) {
 		t.Errorf("appendString(%q) = %#q, want %#q", inp, got, want)
 	}
 }
+
+func TestAppendInvalidUTF8String(t *testing.T) {
+	for _, tt := range []struct {
+		plain  string
+		binary string
+	}{
+		{"invalid utf8 \xff\xfe", "\x73invalid utf8 \ufffd\ufffd"},
+		{"123456789012345678901\xff", "\x78\x18123456789012345678901\ufffd"},
+	} {
+		if got, want := string(enc.AppendString(nil, tt.plain)), tt.binary; got != want {
+			t.Errorf("appendString(%q) = %#q, want %#q", tt.plain, got, want)
+		}
+	}
+}
+
 func TestAppendStrings(t *testing.T) {
 	array := []string{}
 	for _, tt := range encodeStringTests {
 		array = append(array, tt.plain)
 	}
 	want := make([]byte, 0)
-	want = append(want, 0x95) // start array
+	want = append(want, 0x94) // start array
 	for _, tt := range encodeStringTests {
 		want = append(want, []byte(tt.binary)...)
 	}

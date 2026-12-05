@@ -1,6 +1,9 @@
 package cbor
 
-import "fmt"
+import (
+	"fmt"
+	"unicode/utf8"
+)
 
 // AppendStrings encodes and adds an array of strings to the dst byte array.
 func (e Encoder) AppendStrings(dst []byte, vals []string) []byte {
@@ -22,6 +25,9 @@ func (e Encoder) AppendStrings(dst []byte, vals []string) []byte {
 func (Encoder) AppendString(dst []byte, s string) []byte {
 	major := majorTypeUtf8String
 
+	if !utf8.ValidString(s) {
+		s = string([]rune(s))
+	}
 	l := len(s)
 	if l <= additionalMax {
 		lb := byte(l)
