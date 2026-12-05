@@ -3,15 +3,22 @@ package diodes
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 )
 
-// Waiter will use a conditional mutex to alert the reader to when data is
-// available.
+const (
+	waiterRunning uint32 = 0
+	waiterWaiting uint32 = 1
+)
+
+// Waiter notifies a reader when data is available without blocking or locking
+// producers on Set.
 type Waiter struct {
 	Diode
-	mu  sync.Mutex
-	c   *sync.Cond
-	ctx context.Context
+	mu    sync.Mutex
+	state uint32
+	wake  chan struct{}
+	ctx   context.Context
 }
 
 // WaiterConfigOption can be used to setup the waiter.
@@ -28,58 +35,70 @@ func WithWaiterContext(ctx context.Context) WaiterConfigOption {
 
 // NewWaiter returns a new Waiter that wraps the given diode.
 func NewWaiter(d Diode, opts ...WaiterConfigOption) *Waiter {
-	w := new(Waiter)
-	w.Diode = d
-	w.c = sync.NewCond(&w.mu)
-	w.ctx = context.Background()
+	w := &Waiter{
+		Diode: d,
+		wake:  make(chan struct{}, 1),
+		ctx:   context.Background(),
+	}
 
 	for _, opt := range opts {
 		opt(w)
 	}
 
-	go func() {
-		<-w.ctx.Done()
-
-		// Mutex is strictly necessary here to avoid a race in Next() (between
-		// w.isDone() and w.c.Wait()) and w.c.Broadcast() here.
-		w.mu.Lock()
-		w.c.Broadcast()
-		w.mu.Unlock()
-	}()
-
 	return w
 }
 
-// Set invokes the wrapped diode's Set with the given data and uses Broadcast
-// to wake up any readers.
+// Set invokes the wrapped diode's Set with the given data and wakes a sleeping
+// reader without acquiring the reader mutex or blocking the producer.
 func (w *Waiter) Set(data GenericDataType) {
 	w.Diode.Set(data)
 
-	// Mutex is strictly necessary here to avoid a race in Next() (between
-	// w.Diode.TryNext() and w.c.Wait()) and w.c.Broadcast() here.
-	w.mu.Lock()
-	w.c.Broadcast()
-	w.mu.Unlock()
+	// Fast path: when the reader is not parked, a single atomic load avoids
+	// channel operations and cache-line contention on the producer path.
+	if atomic.LoadUint32(&w.state) == waiterWaiting &&
+		atomic.CompareAndSwapUint32(&w.state, waiterWaiting, waiterRunning) {
+		select {
+		case w.wake <- struct{}{}:
+		default:
+		}
+	}
 }
 
 // Next returns the next data point on the wrapped diode. If there is not any
-// new data, it will Wait for set to be called or the context to be done.
+// new data, it will wait for Set to be called or the context to be done.
 // If the context is done, then nil will be returned.
 func (w *Waiter) Next() GenericDataType {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	for {
-		data, ok := w.Diode.TryNext()
-		if !ok {
-			if w.isDone() {
-				return nil
-			}
-
-			w.c.Wait()
-			continue
+		if data, ok := w.Diode.TryNext(); ok {
+			return data
 		}
-		return data
+		if w.isDone() {
+			// Re-check TryNext after observing ctx cancellation so writes
+			// issued before Close() are drained before returning nil.
+			if data, ok := w.Diode.TryNext(); ok {
+				return data
+			}
+			return nil
+		}
+
+		// Publish the waiting state before re-checking TryNext so any concurrent
+		// Set whose write was not yet visible to TryNext observes waiterWaiting
+		// and delivers a wake signal.
+		atomic.StoreUint32(&w.state, waiterWaiting)
+		if data, ok := w.Diode.TryNext(); ok {
+			atomic.StoreUint32(&w.state, waiterRunning)
+			return data
+		}
+
+		select {
+		case <-w.wake:
+			atomic.StoreUint32(&w.state, waiterRunning)
+		case <-w.ctx.Done():
+			atomic.StoreUint32(&w.state, waiterRunning)
+		}
 	}
 }
 
