@@ -344,14 +344,16 @@ func (w ConsoleWriter) writePart(buf *bytes.Buffer, evt map[string]interface{}, 
 			f = w.FormatCaller
 		}
 	default:
-		if _, ok := evt[p]; !ok {
-			return
-		}
 		if w.FormatPartValueByName != nil {
 			fvn = w.FormatPartValueByName
 		} else if w.FormatFieldValue != nil {
 			f = w.FormatFieldValue
 		} else {
+			// Custom formatters still get nil for an absent part and may
+			// render a placeholder; the default formatter skips it.
+			if _, ok := evt[p]; !ok {
+				return
+			}
 			f = consoleDefaultFormatFieldValue
 		}
 	}
