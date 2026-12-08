@@ -254,6 +254,14 @@ func TestNilMarshalers(t *testing.T) {
 			`{"k":null}` + "\n",
 		},
 		{
+			"Event.Array typed nil",
+			func(l Logger) {
+				var a *Array
+				l.Log().Array("k", a).Msg("")
+			},
+			`{"k":null}` + "\n",
+		},
+		{
 			"Array.Object",
 			func(l Logger) { l.Log().Array("k", Arr().Object(nil).Str("s")).Msg("") },
 			`{"k":[null,"s"]}` + "\n",
@@ -278,6 +286,15 @@ func TestNilMarshalers(t *testing.T) {
 			"Context.Array",
 			func(l Logger) {
 				c := l.With().Array("k", nil).Logger()
+				c.Log().Msg("")
+			},
+			`{"k":null}` + "\n",
+		},
+		{
+			"Context.Array typed nil",
+			func(l Logger) {
+				var a *Array
+				c := l.With().Array("k", a).Logger()
 				c.Log().Msg("")
 			},
 			`{"k":null}` + "\n",
