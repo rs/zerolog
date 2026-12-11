@@ -15,10 +15,11 @@ const (
 // producers on Set.
 type Waiter struct {
 	Diode
-	mu    sync.Mutex
-	state uint32
-	wake  chan struct{}
-	ctx   context.Context
+	mu         sync.Mutex
+	state      uint32
+	wake       chan struct{}
+	ctx        context.Context
+	beforeWake func()
 }
 
 // WaiterConfigOption can be used to setup the waiter.
@@ -55,8 +56,12 @@ func (w *Waiter) Set(data GenericDataType) {
 
 	// Fast path: when the reader is not parked, a single atomic load avoids
 	// channel operations and cache-line contention on the producer path.
-	if atomic.LoadUint32(&w.state) == waiterWaiting &&
-		atomic.CompareAndSwapUint32(&w.state, waiterWaiting, waiterRunning) {
+	// Only Next clears waiterWaiting after waking, so a producer preempted
+	// before sending on w.wake cannot suppress wakeups from other producers.
+	if atomic.LoadUint32(&w.state) == waiterWaiting {
+		if w.beforeWake != nil {
+			w.beforeWake()
+		}
 		select {
 		case w.wake <- struct{}{}:
 		default:

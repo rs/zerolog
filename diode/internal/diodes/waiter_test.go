@@ -231,3 +231,97 @@ func TestWaiterContextCancelBeforeWait(t *testing.T) {
 		t.Fatal("Waiter.Next() hung when context cancelled right before parking")
 	}
 }
+
+func TestWaiterPausedProducerDoesNotSuppressSubsequentWake(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	parked := make(chan struct{})
+	var parkOnce sync.Once
+	hd := &hookDiode{
+		Diode: NewManyToOne(8, AlertFunc(func(int) {})),
+		onEmptyTryNext: func(emptyCall int) {
+			if emptyCall == 2 {
+				parkOnce.Do(func() { close(parked) })
+			}
+		},
+	}
+
+	firstPaused := make(chan struct{})
+	releaseFirst := make(chan struct{})
+	var pauseOnce sync.Once
+
+	w := NewWaiter(hd, WithWaiterContext(ctx))
+	w.beforeWake = func() {
+		pauseOnce.Do(func() {
+			close(firstPaused)
+			<-releaseFirst
+		})
+	}
+
+	next1Ch := make(chan GenericDataType, 1)
+	go func() {
+		next1Ch <- w.Next()
+	}()
+
+	<-parked
+
+	// Producer 1 writes msg1, observes waiterWaiting, and pauses before sending on w.wake.
+	msg1 := "first"
+	p1Done := make(chan struct{})
+	go func() {
+		w.Set(GenericDataType(&msg1))
+		close(p1Done)
+	}()
+
+	select {
+	case <-firstPaused:
+	case <-time.After(500 * time.Millisecond):
+		close(releaseFirst)
+		t.Fatal("expected first producer to enter wake path")
+	}
+
+	// While Producer 1 is still paused before sending on w.wake, Producer 2 writes msg2
+	// and must wake Next() immediately without waiting for Producer 1.
+	msg2 := "second"
+	w.Set(GenericDataType(&msg2))
+
+	select {
+	case got1 := <-next1Ch:
+		if got1 == nil || *(*string)(got1) != msg1 {
+			close(releaseFirst)
+			t.Fatalf("first Next() = %v, want %q", got1, msg1)
+		}
+	case <-time.After(500 * time.Millisecond):
+		close(releaseFirst)
+		cancel()
+		t.Fatal("Next() remained blocked on paused producer despite subsequent Set()")
+	}
+
+	got2 := w.Next()
+	if got2 == nil || *(*string)(got2) != msg2 {
+		close(releaseFirst)
+		t.Fatalf("second Next() = %v, want %q", got2, msg2)
+	}
+
+	// Release Producer 1 (which sends a delayed wake token) and verify a subsequent
+	// empty-park + Set() cycle still wakes cleanly.
+	close(releaseFirst)
+	<-p1Done
+
+	next3Ch := make(chan GenericDataType, 1)
+	go func() {
+		next3Ch <- w.Next()
+	}()
+	msg3 := "third"
+	w.Set(GenericDataType(&msg3))
+	select {
+	case got3 := <-next3Ch:
+		if got3 == nil || *(*string)(got3) != msg3 {
+			t.Fatalf("third Next() = %v, want %q", got3, msg3)
+		}
+	case <-time.After(500 * time.Millisecond):
+		cancel()
+		t.Fatal("third Next() hung after delayed wake token")
+	}
+}
