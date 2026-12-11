@@ -249,14 +249,14 @@ func TestWaiterPausedProducerDoesNotSuppressSubsequentWake(t *testing.T) {
 
 	firstPaused := make(chan struct{})
 	releaseFirst := make(chan struct{})
-	var pauseOnce sync.Once
+	var pauseOnce uint32
 
 	w := NewWaiter(hd, WithWaiterContext(ctx))
 	w.beforeWake = func() {
-		pauseOnce.Do(func() {
+		if atomic.CompareAndSwapUint32(&pauseOnce, 0, 1) {
 			close(firstPaused)
 			<-releaseFirst
-		})
+		}
 	}
 
 	next1Ch := make(chan GenericDataType, 1)
