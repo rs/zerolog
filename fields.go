@@ -27,7 +27,11 @@ func appendFields(dst []byte, fields interface{}, stack bool, ctx context.Contex
 		}
 		dst = appendFieldList(dst, fields, stack, ctx, hooks)
 	case map[string]interface{}:
-		keys := make([]string, 0, len(fields))
+		var smallKeys [8]string
+		keys := smallKeys[:0]
+		if len(fields) > len(smallKeys) {
+			keys = make([]string, 0, len(fields))
+		}
 		for key := range fields {
 			keys = append(keys, key)
 		}
