@@ -72,12 +72,15 @@ func TestFatal(t *testing.T) {
 		}
 	}()
 
+	// Read all output before calling Wait: Wait closes the pipe, so calling it
+	// while the copy is still running can lose the output (see exec.Cmd.StderrPipe).
+	wg.Wait()
+
 	err = cmd.Wait()
 	if err == nil {
 		t.Error("Expected log.Fatal to exit with non-zero status")
 	}
 
-	wg.Wait() // Wait for the goroutine to finish copying
 	slurp := stderrBuf.Bytes()
 
 	want := "{\"level\":\"fatal\",\"message\":\"test\"}\n"
@@ -132,12 +135,15 @@ func TestFatalWithFilteredLevelWriter(t *testing.T) {
 		_, _ = io.Copy(&stdoutBuf, stdout)
 	}()
 
+	// Read all output before calling Wait: Wait closes the pipe, so calling it
+	// while the copy is still running can lose the output (see exec.Cmd.StdoutPipe).
+	wg.Wait()
+
 	err = cmd.Wait()
 	if err == nil {
 		t.Error("Expected log.Fatal to exit with non-zero status")
 	}
 
-	wg.Wait() // Wait for the goroutine to finish copying
 	slurp := stdoutBuf.Bytes()
 
 	got := cbor.DecodeIfBinaryToString(slurp)
