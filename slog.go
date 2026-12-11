@@ -181,6 +181,22 @@ func joinPrefix(prefix, key string) string {
 	return prefix + "." + key
 }
 
+// fieldKey builds the field name for a leaf attribute. An attribute with an
+// empty key inside a group keeps the group boundary visible by keeping the
+// trailing dot ("g." rather than "g"), which is what zerolog's own nested
+// field naming produces. Group names still go through joinPrefix, so an
+// inline group (slog.Group("", ...)) keeps nesting under the parent prefix
+// instead of gaining a level.
+func fieldKey(prefix, key string) string {
+	if key != "" {
+		return joinPrefix(prefix, key)
+	}
+	if prefix == "" {
+		return ""
+	}
+	return prefix + "."
+}
+
 // appendSlogAttr appends a single slog.Attr to the zerolog event, handling
 // type-specific encoding to avoid reflection where possible.
 func appendSlogAttr(event *Event, attr slog.Attr, prefix string) *Event {
@@ -206,12 +222,13 @@ func appendSlogAttr(event *Event, attr slog.Attr, prefix string) *Event {
 		return event
 	}
 
-	// Skip empty keys for non-group attributes
-	if attr.Key == "" {
+	// Only a zero Attr is dropped. An attr with an empty key but a non-zero
+	// value must still be logged, matching slog.Handler semantics.
+	if attr.Equal(slog.Attr{}) {
 		return event
 	}
 
-	key := joinPrefix(prefix, attr.Key)
+	key := fieldKey(prefix, attr.Key)
 	val := attr.Value
 
 	switch val.Kind() {
