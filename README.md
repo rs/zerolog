@@ -185,6 +185,20 @@ $ ./logLevelExample -debug
 {"time":1516387573,"level":"debug","foo":"bar","message":"some debug message"}
 ```
 
+#### Adding event fields with a helper
+
+When a helper adds fields to an event, return the value from the field
+method, then continue chaining on that value. Finish the chain once
+with `Msg`, `Msgf`, or `Send`.
+
+```go
+func withJob(e *zerolog.Event, job string) *zerolog.Event {
+    return e.Str("job", job)
+}
+
+withJob(logger.Info(), "sync").Int("attempt", 2).Msg("started")
+```
+
 #### Logging without Level or Message
 
 You may choose to log without a specific level by using the `Log` method. You may also write without a message by setting an empty string in the `msg string` parameter of the `Msg` method. Both are demonstrated in the example below.
