@@ -1,6 +1,7 @@
 package json
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"net"
@@ -384,19 +385,21 @@ func (Encoder) AppendFloats64(dst []byte, vals []float64, precision int) []byte 
 // AppendInterface marshals the input interface to a string and
 // appends the encoded string to the input byte slice.
 func (e Encoder) AppendInterface(dst []byte, i interface{}) []byte {
-	// encoding/json rejects NaN and infinities. Log them the same way as Float32/Float64.
-	switch v := i.(type) {
-	case float32:
-		if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
-			return appendFloat(dst, float64(v), 32, -1)
-		}
-	case float64:
-		if math.IsNaN(v) || math.IsInf(v, 0) {
-			return appendFloat(dst, v, 64, -1)
-		}
-	}
 	marshaled, err := JSONMarshalFunc(i)
 	if err != nil {
+		// Only fall back to typed floats when encoding/json rejects the value.
+		if _, ok := err.(*json.UnsupportedValueError); ok {
+			switch v := i.(type) {
+			case float32:
+				if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+					return e.AppendFloat32(dst, v, -1)
+				}
+			case float64:
+				if math.IsNaN(v) || math.IsInf(v, 0) {
+					return e.AppendFloat64(dst, v, -1)
+				}
+			}
+		}
 		return e.AppendString(dst, fmt.Sprintf("marshaling error: %v", err))
 	}
 	return append(dst, marshaled...)

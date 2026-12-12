@@ -1,6 +1,7 @@
 package cbor
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"net"
@@ -432,19 +433,21 @@ func (e Encoder) AppendFloats64(dst []byte, vals []float64, unused int) []byte {
 
 // AppendInterface takes an arbitrary object and converts it to JSON and embeds it dst.
 func (e Encoder) AppendInterface(dst []byte, i interface{}) []byte {
-	// encoding/json rejects NaN and infinities. Log them the same way as Float32/Float64.
-	switch v := i.(type) {
-	case float32:
-		if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
-			return e.AppendFloat32(dst, v, -1)
-		}
-	case float64:
-		if math.IsNaN(v) || math.IsInf(v, 0) {
-			return e.AppendFloat64(dst, v, -1)
-		}
-	}
 	marshaled, err := JSONMarshalFunc(i)
 	if err != nil {
+		// Only fall back to typed floats when encoding/json rejects the value.
+		if _, ok := err.(*json.UnsupportedValueError); ok {
+			switch v := i.(type) {
+			case float32:
+				if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+					return e.AppendFloat32(dst, v, -1)
+				}
+			case float64:
+				if math.IsNaN(v) || math.IsInf(v, 0) {
+					return e.AppendFloat64(dst, v, -1)
+				}
+			}
+		}
 		return e.AppendString(dst, fmt.Sprintf("marshaling error: %v", err))
 	}
 	return AppendEmbeddedJSON(dst, marshaled)

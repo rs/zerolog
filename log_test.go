@@ -16,6 +16,36 @@ import (
 	"time"
 )
 
+func TestInterfaceMarshalFuncNonFinite(t *testing.T) {
+	original := InterfaceMarshalFunc
+	defer func() { InterfaceMarshalFunc = original }()
+
+	InterfaceMarshalFunc = func(v interface{}) ([]byte, error) {
+		return []byte("null"), nil
+	}
+	for _, value := range []interface{}{math.NaN(), float32(math.Inf(1)), math.Inf(-1)} {
+		got := enc.AppendInterface(nil, value)
+		want := appendJSON(nil, []byte("null"))
+		if !bytes.Equal(got, want) {
+			t.Errorf("AppendInterface(%v) = %x, want custom result %x", value, got, want)
+		}
+	}
+}
+
+func TestInterfaceMarshalFuncNonFiniteError(t *testing.T) {
+	original := InterfaceMarshalFunc
+	defer func() { InterfaceMarshalFunc = original }()
+
+	InterfaceMarshalFunc = func(v interface{}) ([]byte, error) {
+		return nil, errors.New("custom error")
+	}
+	got := enc.AppendInterface(nil, math.NaN())
+	want := enc.AppendString(nil, "marshaling error: custom error")
+	if !bytes.Equal(got, want) {
+		t.Errorf("AppendInterface(NaN) = %x, want custom error %x", got, want)
+	}
+}
+
 func TestLog(t *testing.T) {
 	t.Run("empty", func(t *testing.T) {
 		out := &bytes.Buffer{}
