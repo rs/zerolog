@@ -389,6 +389,8 @@ func TestConsoleWriter(t *testing.T) {
 				{"abc", "<nil> ABC Hello World foo=bar\n"},
 				{"123", "<nil> 123 Hello World foo=bar\n"},
 				{"abcd", "<nil> ABC Hello World foo=bar\n"},
+				{"abéz", "<nil> ABÉ Hello World foo=bar\n"},
+				{"警告", "<nil> 警告 Hello World foo=bar\n"},
 				{"1234", "<nil> 123 Hello World foo=bar\n"},
 				{"123d", "<nil> 123 Hello World foo=bar\n"},
 				{"01", "<nil> " + zerolog.FormattedLevels[1] + " Hello World foo=bar\n"},
