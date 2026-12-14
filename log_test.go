@@ -1338,6 +1338,123 @@ func TestUpdateContextOnZeroValueLogger(t *testing.T) {
 	}
 }
 
+func TestUpdateContextPreservesState(t *testing.T) {
+	t.Run("Timestamp", func(t *testing.T) {
+		origTimestampFunc := TimestampFunc
+		TimestampFunc = func() time.Time {
+			return time.Date(2001, time.February, 3, 4, 5, 6, 0, time.UTC)
+		}
+		defer func() { TimestampFunc = origTimestampFunc }()
+
+		var buf bytes.Buffer
+		parent := New(&buf).Hook(HookFunc(func(e *Event, _ Level, _ string) {
+			e.Str("hooked", "yes")
+		})).With().Str("parent", "yes").Logger()
+		child := parent.With().Logger()
+		child.UpdateContext(func(c Context) Context {
+			return c.Timestamp().Str("foo", "bar")
+		})
+
+		child.Info().Msg("hello")
+		wantChild := `{"level":"info","parent":"yes","foo":"bar","hooked":"yes","time":"2001-02-03T04:05:06Z","message":"hello"}` + "\n"
+		if got := decodeIfBinaryToString(buf.Bytes()); got != wantChild {
+			t.Errorf("child log output:\ngot:  %q\nwant: %q", got, wantChild)
+		}
+
+		buf.Reset()
+		parent.Info().Msg("hello")
+		wantParent := `{"level":"info","parent":"yes","hooked":"yes","message":"hello"}` + "\n"
+		if got := decodeIfBinaryToString(buf.Bytes()); got != wantParent {
+			t.Errorf("parent log output modified:\ngot:  %q\nwant: %q", got, wantParent)
+		}
+	})
+
+	t.Run("Caller", func(t *testing.T) {
+		var buf bytes.Buffer
+		log := New(&buf)
+		log.UpdateContext(func(c Context) Context {
+			return c.Caller()
+		})
+
+		_, file, line, _ := runtime.Caller(0)
+		caller := fmt.Sprintf("%s:%d", file, line+2)
+		log.Log().Msg("")
+
+		want := `{"caller":"` + caller + `"}` + "\n"
+		if got := decodeIfBinaryToString(buf.Bytes()); got != want {
+			t.Errorf("invalid log output:\ngot:  %q\nwant: %q", got, want)
+		}
+	})
+
+	t.Run("CallerWithSkipFrameCount", func(t *testing.T) {
+		var buf bytes.Buffer
+		log := New(&buf)
+		log.UpdateContext(func(c Context) Context {
+			return c.CallerWithSkipFrameCount(3)
+		})
+
+		_, file, line, _ := runtime.Caller(0)
+		caller := fmt.Sprintf("%s:%d", file, line+4)
+		func() {
+			log.Log().Msg("")
+		}()
+
+		want := `{"caller":"` + caller + `"}` + "\n"
+		if got := decodeIfBinaryToString(buf.Bytes()); got != want {
+			t.Errorf("invalid log output:\ngot:  %q\nwant: %q", got, want)
+		}
+	})
+
+	t.Run("Stack", func(t *testing.T) {
+		origMarshaler := ErrorStackMarshaler
+		ErrorStackMarshaler = func(err error) interface{} {
+			return "stack-trace"
+		}
+		defer func() { ErrorStackMarshaler = origMarshaler }()
+
+		var buf bytes.Buffer
+		log := New(&buf)
+		log.UpdateContext(func(c Context) Context {
+			return c.Stack()
+		})
+
+		log.Error().Err(errors.New("boom")).Msg("failed")
+		want := `{"level":"error","stack":"stack-trace","error":"boom","message":"failed"}` + "\n"
+		if got := decodeIfBinaryToString(buf.Bytes()); got != want {
+			t.Errorf("invalid log output:\ngot:  %q\nwant: %q", got, want)
+		}
+	})
+
+	t.Run("Ctx", func(t *testing.T) {
+		type ctxKey struct{}
+		var saw string
+		hook := HookFunc(func(e *Event, _ Level, _ string) {
+			if v, ok := e.GetCtx().Value(ctxKey{}).(string); ok {
+				saw = v
+			} else {
+				saw = ""
+			}
+		})
+
+		var buf bytes.Buffer
+		parent := New(&buf).Hook(hook)
+		child := parent.With().Logger()
+		child.UpdateContext(func(c Context) Context {
+			return c.Ctx(context.WithValue(context.Background(), ctxKey{}, "trace-42"))
+		})
+
+		child.Info().Msg("hello")
+		if saw != "trace-42" {
+			t.Errorf("child hook saw %q, want %q", saw, "trace-42")
+		}
+
+		parent.Info().Msg("hello")
+		if saw != "" {
+			t.Errorf("parent hook saw %q, want empty", saw)
+		}
+	})
+}
+
 func TestLevel_String(t *testing.T) {
 	tests := []struct {
 		name string
