@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -41,6 +42,35 @@ func TestEvent_AnErr(t *testing.T) {
 
 			if got, want := strings.TrimSpace(buf.String()), tt.want; got != want {
 				t.Errorf("Event.AnErr() = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestEvent_InterfaceFloatNaNInf(t *testing.T) {
+	tests := []struct {
+		name  string
+		value interface{}
+		want  string
+	}{
+		{"float64 NaN", math.NaN(), `{"f":"NaN"}`},
+		{"float64 +Inf", math.Inf(1), `{"f":"+Inf"}`},
+		{"float64 -Inf", math.Inf(-1), `{"f":"-Inf"}`},
+		{"float32 NaN", float32(math.NaN()), `{"f":"NaN"}`},
+		{"float32 +Inf", float32(math.Inf(1)), `{"f":"+Inf"}`},
+		{"float32 -Inf", float32(math.Inf(-1)), `{"f":"-Inf"}`},
+		{"float64 finite", 1.5, `{"f":1.5}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			e := newEvent(LevelWriterAdapter{&buf}, DebugLevel, false, nil, nil)
+			e = e.Interface("f", tt.value)
+			if err := e.write(); err != nil {
+				t.Errorf("Event.Interface() error: %v", err)
+			}
+			if got, want := strings.TrimSpace(buf.String()), tt.want; got != want {
+				t.Errorf("Event.Interface() = %v, want %v", got, want)
 			}
 		})
 	}
