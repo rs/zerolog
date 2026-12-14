@@ -1,17 +1,17 @@
-# Quickstart {#quickstart}
+---
+title: Quickstart
+description: Install zerolog and emit your first structured JSON log line.
+---
 
+# Quickstart
 
-
-## Install {#install}
-
+## Install
 
 ```bash
 go get -u github.com/rs/zerolog/log
 ```
 
-
-## Simple logging {#simple-logging}
-
+## Simple logging
 
 Import the global logger package, `github.com/rs/zerolog/log`:
 
@@ -38,9 +38,7 @@ func main() {
 `log.Print` writes to `os.Stderr` and defaults to the `trace` level, so a plain
 `log.Info(...)` call appears on stderr out of the box.
 
-
-## Contextual logging {#contextual-logging}
-
+## Contextual logging
 
 Attach strongly typed key/value pairs to an event. The chain must end in `Msg`
 or `Msgf`, otherwise nothing is written:
@@ -61,9 +59,7 @@ log.Debug().
 {"level":"debug","Name":"Tom","time":1562212768}
 ```
 
-
-## Levelled logging {#levelled-logging}
-
+## Levelled logging
 
 ```go
 zerolog.SetGlobalLevel(zerolog.InfoLevel)
@@ -77,10 +73,8 @@ log.Info().Msg("hello world")
 Levels, from highest to lowest: `panic`, `fatal`, `error`, `warn`, `info`,
 `debug`, `trace`. Use `zerolog.Disabled` to turn logging off entirely.
 
+## Next
 
-## Next {#next}
-
-
-- [Context and hooks](https://rs.github.io/zerolog/context-and-hooks.md) for request-scoped loggers and hooks.
-- [Outputs and sinks](https://rs.github.io/zerolog/outputs-and-sinks.md) for console output, CBOR and samplers.
+- [Context and hooks](/context-and-hooks) for request-scoped loggers and hooks.
+- [Outputs and sinks](/outputs-and-sinks) for console output, CBOR and samplers.
 - The **Go API** tab for the generated reference of every package.

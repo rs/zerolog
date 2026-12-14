@@ -1,0 +1,11 @@
+{
+  "name": "zerolog-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "sourcey build"
+  },
+  "dependencies": {
+    "sourcey": "3.9.5"
+  }
+}

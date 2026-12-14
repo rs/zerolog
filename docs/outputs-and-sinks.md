@@ -1,9 +1,11 @@
-# Outputs and sinks {#outputs-and-sinks}
+---
+title: Outputs and sinks
+description: Console writing, non-blocking writers, CBOR encoding and sampling.
+---
 
+# Outputs and sinks
 
-
-## Writers {#writers}
-
+## Writers
 
 A `Logger` writes to any `io.Writer` via `zerolog.New(w)`. Wrap or fan out the
 writer to change where events land. The `zerolog.MultiLevelWriter` interface
@@ -14,9 +16,7 @@ mw := zerolog.MultiLevelWriter(consoleWriter, os.Stdout)
 logger := zerolog.New(mw).With().Timestamp().Logger()
 ```
 
-
-## Pretty console output {#pretty-console-output}
-
+## Pretty console output
 
 `zerolog.ConsoleWriter` renders events for a human at a terminal. It is
 intentionally slower than the JSON path and is meant for development:
@@ -26,9 +26,7 @@ consoleWriter := zerolog.ConsoleWriter{Out: os.Stderr, TimeFormat: time.RFC3339}
 logger := zerolog.New(consoleWriter).With().Timestamp().Logger()
 ```
 
-
-## Non-blocking writer {#non-blocking-writer}
-
+## Non-blocking writer
 
 The `diode` package provides a writer that buffers records on a ring buffer and
 drops them once the buffer is full, so a slow sink never blocks the application:
@@ -40,9 +38,7 @@ wr := diode.NewWriter(os.Stdout, 1000, 10*time.Millisecond, func(missed int) {
 logger := zerolog.New(wr)
 ```
 
-
-## Binary encoding {#binary-encoding}
-
+## Binary encoding
 
 Zerolog can emit CBOR instead of JSON. Set the encoder at the package level:
 
@@ -53,9 +49,7 @@ zerolog.Encoder = &zerolog.CBOREncoder{}
 This pairs with the `journald` package, whose writer frames events in the systemd
 journal native protocol.
 
-
-## Sampling {#sampling}
-
+## Sampling
 
 Sampling reduces log volume while preserving error visibility. `zerolog.Sampler`
 combines a basic-rate sampler with a per-level sampler:
