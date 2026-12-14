@@ -215,7 +215,9 @@ func (c Context) Err(err error) Context {
 		case LogObjectMarshaler:
 			c = c.Object(ErrorStackFieldName, m)
 		case error:
-			c = c.Str(ErrorStackFieldName, m.Error())
+			if !isNilValue(m) {
+				c = c.Str(ErrorStackFieldName, m.Error())
+			}
 		case string:
 			c = c.Str(ErrorStackFieldName, m)
 		default:

@@ -471,7 +471,9 @@ func (e *Event) Err(err error) *Event {
 		case LogObjectMarshaler:
 			e = e.Object(ErrorStackFieldName, m)
 		case error:
-			e = e.Str(ErrorStackFieldName, m.Error())
+			if !isNilValue(m) {
+				e = e.Str(ErrorStackFieldName, m.Error())
+			}
 		case string:
 			e = e.Str(ErrorStackFieldName, m)
 		default:
