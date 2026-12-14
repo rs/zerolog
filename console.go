@@ -481,8 +481,14 @@ func stripLevel(ll string) string {
 	if len(ll) == 0 {
 		return unknownLevel
 	}
-	if len(ll) > 3 {
-		ll = ll[:3]
+	// Abbreviate custom levels at a rune boundary, not in the middle of UTF-8.
+	n := 0
+	for i := range ll {
+		if n == 3 {
+			ll = ll[:i]
+			break
+		}
+		n++
 	}
 	return strings.ToUpper(ll)
 }
