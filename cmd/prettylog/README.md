@@ -38,3 +38,9 @@ some_program_with_zerolog 2>&1 | prettylog
 ```shell
 some_program_with_zerolog 2>&1 | go run cmd/prettylog/prettylog.go
 ```
+
+## Options
+
+- `-time-format`: `default` (`3:04PM`) or `full` (RFC 1123).
+- `-max-line-size`: maximum length of an input line in bytes, 1 MiB (1048576) by default. A longer line stops
+  processing with `bufio.Scanner: token too long`.
