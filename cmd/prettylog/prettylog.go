@@ -67,7 +67,9 @@ func main() {
 				os.Exit(1)
 			}
 
-			if err := processInput(reader, writer); err != nil {
+			err = processInput(reader, writer)
+			_ = reader.Close()
+			if err != nil {
 				fmt.Printf("%s scan: %v", filename, err)
 				os.Exit(1)
 			}
