@@ -589,6 +589,18 @@ func f() {
 }
 ```
 
+Retrieving a logger with `zerolog.Ctx(ctx)` or `log.Ctx(ctx)` does not
+attach that context to a new event. To use the stored logger and pass the
+current context to its hooks, do both:
+
+```go
+logger := zerolog.Ctx(ctx)
+logger.Info().Ctx(ctx).Msg("Hello")
+```
+
+The context itself is not written to the output. A hook can read it with
+`Event.GetCtx()` and add selected fields, as in the tracing example above.
+
 ### Integration with `net/http`
 
 The `github.com/rs/zerolog/hlog` package provides some helpers to integrate zerolog with `http.Handler`.

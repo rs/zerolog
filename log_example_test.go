@@ -1,8 +1,10 @@
+//go:build !binary_log
 // +build !binary_log
 
 package zerolog_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	stdlog "log"
@@ -18,6 +20,27 @@ func ExampleNew() {
 
 	log.Info().Msg("hello world")
 	// Output: {"level":"info","message":"hello world"}
+}
+
+func ExampleCtx_eventContext() {
+	type traceKey struct{}
+
+	logger := zerolog.New(os.Stdout).With().Str("component", "api").Logger()
+	logger = logger.Hook(zerolog.HookFunc(func(e *zerolog.Event, _ zerolog.Level, _ string) {
+		if trace, ok := e.GetCtx().Value(traceKey{}).(string); ok {
+			e.Str("trace_id", trace)
+		}
+	}))
+	ctx := context.WithValue(context.Background(), traceKey{}, "abc123")
+	ctx = logger.WithContext(ctx)
+
+	requestLogger := zerolog.Ctx(ctx)
+	requestLogger.Info().Msg("logger only")
+	requestLogger.Info().Ctx(ctx).Msg("logger and event context")
+
+	// Output:
+	// {"level":"info","component":"api","message":"logger only"}
+	// {"level":"info","component":"api","trace_id":"abc123","message":"logger and event context"}
 }
 
 func ExampleLogger_With() {
