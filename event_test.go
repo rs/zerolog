@@ -731,3 +731,81 @@ func TestEvent_ErrWithStackMarshalerNil(t *testing.T) {
 		t.Errorf("Event.Err() with nil stack marshaler = %q, want %q", got, want)
 	}
 }
+
+type nilFuncError func() string
+
+func (e nilFuncError) Error() string { return e() }
+
+func TestEvent_AnErrWithTypedNilFuncError(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf)
+	var err nilFuncError
+	log.Error().AnErr("err", err).Msg("test")
+	got := buf.String()
+	want := `{"level":"error","message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Event.AnErr() with typed nil func error = %q, want %q", got, want)
+	}
+}
+
+// ErrorStackMarshaler may return a typed nil error (a non-nil interface whose
+// dynamic value is nil, e.g. a nil func type implementing error). Event.Err
+// must not call Error() on it: the stack field is skipped and the error is
+// still logged through AnErr.
+func TestEvent_ErrWithTypedNilFuncErrorAndStack(t *testing.T) {
+	original := ErrorStackMarshaler
+	defer func() { ErrorStackMarshaler = original }()
+
+	ErrorStackMarshaler = func(err error) interface{} {
+		return err
+	}
+
+	var buf bytes.Buffer
+	log := New(&buf).With().Stack().Logger()
+	var err nilFuncError
+	log.Error().Err(err).Msg("test")
+	got := buf.String()
+	want := `{"level":"error","message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Event.Err() with typed nil stack error = %q, want %q", got, want)
+	}
+}
+
+// The same guard is needed in appendFieldList, which runs when fields are
+// attached through the logger context (With().Fields()) and Stack() is set.
+func TestContext_FieldsWithTypedNilFuncErrorAndStack(t *testing.T) {
+	original := ErrorStackMarshaler
+	defer func() { ErrorStackMarshaler = original }()
+
+	ErrorStackMarshaler = func(err error) interface{} {
+		return err
+	}
+
+	var buf bytes.Buffer
+	log := New(&buf).With().Stack().Fields(map[string]interface{}{"err": nilFuncError(nil)}).Logger()
+	log.Error().Msg("test")
+	got := buf.String()
+	want := `{"level":"error","err":null,"message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Context.Fields() with typed nil stack error = %q, want %q", got, want)
+	}
+}
+// Context.Err has the same ErrorStackMarshaler branch and needs the same guard.
+func TestContext_ErrWithTypedNilFuncErrorAndStack(t *testing.T) {
+	original := ErrorStackMarshaler
+	defer func() { ErrorStackMarshaler = original }()
+
+	ErrorStackMarshaler = func(err error) interface{} {
+		return err
+	}
+
+	var buf bytes.Buffer
+	var err nilFuncError
+	log := New(&buf).With().Stack().Err(err).Logger()
+	log.Info().Msg("test")
+	got := buf.String()
+	want := `{"level":"info","message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Context.Err() with typed nil stack error = %q, want %q", got, want)
+	}
+}
