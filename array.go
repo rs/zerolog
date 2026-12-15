@@ -130,6 +130,7 @@ func (a *Array) Errs(errs []error) *Array {
 	for _, err := range errs {
 		switch m := ErrorMarshalFunc(err).(type) {
 		case nil:
+			// Unlike Err, Errs uses InterfaceMarshalFunc for nil and embeds JSON null in CBOR.
 			a = a.Interface(nil)
 		case LogObjectMarshaler:
 			a = a.Object(m)

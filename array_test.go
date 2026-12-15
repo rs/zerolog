@@ -67,18 +67,15 @@ func TestArray_MarshalZerologArray(t *testing.T) {
 
 func TestArrayTypedNilErrors(t *testing.T) {
 	var nilErr *net.OpError
-	for _, tc := range []struct {
-		name  string
-		array *Array
-	}{
-		{"Err", Arr().Err(nilErr).Err(fmt.Errorf("middle")).Err(nilErr)},
-		{"Errs", Arr().Errs([]error{nilErr, fmt.Errorf("middle"), nilErr})},
+	middle := fmt.Errorf("middle")
+	const want = `[null,"middle",null]`
+
+	for name, a := range map[string]*Array{
+		"Err":  Arr().Err(nilErr).Err(middle).Err(nilErr),
+		"Errs": Arr().Errs([]error{nilErr, middle, nilErr}),
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			want := `[null,"middle",null]`
-			if got := decodeObjectToStr(tc.array.write(nil)); got != want {
-				t.Errorf("Array.write()\ngot:  %s\nwant: %s", got, want)
-			}
-		})
+		if got := decodeObjectToStr(a.write(nil)); got != want {
+			t.Errorf("%s: got %s, want %s", name, got, want)
+		}
 	}
 }
