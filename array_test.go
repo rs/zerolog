@@ -64,3 +64,18 @@ func TestArray_MarshalZerologArray(t *testing.T) {
 	a := Arr()
 	a.MarshalZerologArray(nil) // no-op method, should not panic
 }
+
+func TestArrayTypedNilErrors(t *testing.T) {
+	var nilErr *net.OpError
+	middle := fmt.Errorf("middle")
+	const want = `[null,"middle",null]`
+
+	for name, a := range map[string]*Array{
+		"Err":  Arr().Err(nilErr).Err(middle).Err(nilErr),
+		"Errs": Arr().Errs([]error{nilErr, middle, nilErr}),
+	} {
+		if got := decodeObjectToStr(a.write(nil)); got != want {
+			t.Errorf("%s: got %s, want %s", name, got, want)
+		}
+	}
+}
