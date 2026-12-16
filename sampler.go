@@ -50,8 +50,12 @@ func (s *BasicSampler) Sample(lvl Level) bool {
 	if n == 1 {
 		return true
 	}
-	c := atomic.AddUint32(&s.counter, 1)
-	return c%n == 1
+	for {
+		c := atomic.LoadUint32(&s.counter)
+		if atomic.CompareAndSwapUint32(&s.counter, c, c%n+1) {
+			return c%n == 0
+		}
+	}
 }
 
 // BurstSampler lets Burst events pass per Period then pass the decision to
