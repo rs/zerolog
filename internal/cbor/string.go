@@ -1,6 +1,9 @@
 package cbor
 
-import "fmt"
+import (
+	"fmt"
+	"reflect"
+)
 
 // AppendStrings encodes and adds an array of strings to the dst byte array.
 func (e Encoder) AppendStrings(dst []byte, vals []string) []byte {
@@ -51,10 +54,26 @@ func (e Encoder) AppendStringers(dst []byte, vals []fmt.Stringer) []byte {
 // AppendStringer encodes and adds the Stringer value to the dst
 // byte array.
 func (e Encoder) AppendStringer(dst []byte, val fmt.Stringer) []byte {
-	if val == nil {
+	if isNil(val) {
 		return e.AppendNil(dst)
 	}
 	return e.AppendString(dst, val.String())
+}
+
+// isNil reports whether val is nil, including a non-nil interface holding a
+// nil pointer or another nilable kind. String is not called on such a value:
+// the method would dereference a nil receiver.
+func isNil(val any) bool {
+	if val == nil {
+		return true
+	}
+	v := reflect.ValueOf(val)
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return v.IsNil()
+	default:
+		return false
+	}
 }
 
 // AppendBytes encodes and adds an array of bytes to the dst byte array.
