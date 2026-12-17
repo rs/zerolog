@@ -2,6 +2,7 @@ package json
 
 import (
 	"fmt"
+	"reflect"
 	"unicode/utf8"
 )
 
@@ -82,10 +83,26 @@ func (e Encoder) AppendStringers(dst []byte, vals []fmt.Stringer) []byte {
 // AppendStringer encodes the input Stringer to json and appends the
 // encoded Stringer value to the input byte slice.
 func (e Encoder) AppendStringer(dst []byte, val fmt.Stringer) []byte {
-	if val == nil {
-		return e.AppendInterface(dst, nil)
+	if isNil(val) {
+		return e.AppendNil(dst)
 	}
 	return e.AppendString(dst, val.String())
+}
+
+// isNil reports whether val is nil, including a non-nil interface holding a
+// nil pointer or another nilable kind. String is not called on such a value:
+// the method would dereference a nil receiver.
+func isNil(val any) bool {
+	if val == nil {
+		return true
+	}
+	v := reflect.ValueOf(val)
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return v.IsNil()
+	default:
+		return false
+	}
 }
 
 // appendStringComplex is used by appendString to take over an in
