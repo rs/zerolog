@@ -790,6 +790,7 @@ func TestContext_FieldsWithTypedNilFuncErrorAndStack(t *testing.T) {
 		t.Errorf("Context.Fields() with typed nil stack error = %q, want %q", got, want)
 	}
 }
+
 // Context.Err has the same ErrorStackMarshaler branch and needs the same guard.
 func TestContext_ErrWithTypedNilFuncErrorAndStack(t *testing.T) {
 	original := ErrorStackMarshaler
@@ -807,5 +808,42 @@ func TestContext_ErrWithTypedNilFuncErrorAndStack(t *testing.T) {
 	want := `{"level":"info","message":"test"}` + "\n"
 	if got != want {
 		t.Errorf("Context.Err() with typed nil stack error = %q, want %q", got, want)
+	}
+}
+
+// nilDerefStringer panics when String runs on a nil receiver, standing for a
+// value whose method cannot be called.
+type nilDerefStringer struct{ s string }
+
+func (n *nilDerefStringer) String() string { return n.s }
+
+// A typed nil Stringer is a nil value, so String is not called on it and the
+// field is encoded as null, exactly as for an untyped nil.
+func TestEvent_StringerWithTypedNil(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf)
+
+	var val *nilDerefStringer
+	log.Info().Stringer("s", val).Msg("test")
+
+	got := buf.String()
+	want := `{"level":"info","s":null,"message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Event.Stringer() with a typed nil Stringer = %q, want %q", got, want)
+	}
+}
+
+// Context.Stringer goes through the same encoder, so it must not panic on a
+// typed nil either.
+func TestContext_StringerWithTypedNil(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf).With().Stringer("s", (*nilDerefStringer)(nil)).Logger()
+
+	log.Info().Msg("test")
+
+	got := buf.String()
+	want := `{"level":"info","s":null,"message":"test"}` + "\n"
+	if got != want {
+		t.Errorf("Context.Stringer() with a typed nil Stringer = %q, want %q", got, want)
 	}
 }
