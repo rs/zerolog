@@ -501,6 +501,27 @@ func TestFieldsNotMapSlice(t *testing.T) {
 	}
 }
 
+func TestMACAddr(t *testing.T) {
+	for _, addr := range []string{
+		"00:00:5e:00:53:01",
+		"02:00:5e:10:00:00:00:01",
+		"00:00:00:00:fe:80:00:00:00:00:00:00:02:00:5e:10:00:00:00:01",
+	} {
+		mac, err := net.ParseMAC(addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		log := New(&out)
+		log.Log().MACAddr("mac", mac).Msg("connected")
+
+		want := fmt.Sprintf(`{"mac":%q,"message":"connected"}`+"\n", addr)
+		if got := decodeIfBinaryToString(out.Bytes()); got != want {
+			t.Errorf("MACAddr(%s) = %q, want %q", addr, got, want)
+		}
+	}
+}
+
 func TestFields(t *testing.T) {
 	out := &bytes.Buffer{}
 	log := New(out)

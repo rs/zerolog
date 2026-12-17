@@ -421,7 +421,7 @@ func decodeTagData(src *bufio.Reader) []byte {
 			octets := decodeString(src, true)
 			ss := []byte{'"'}
 			switch len(octets) {
-			case 6: // MAC address.
+			case 6, 8, 20: // MAC-48/EUI-48, EUI-64, or IP over InfiniBand, as accepted by net.ParseMAC.
 				ha := net.HardwareAddr(octets)
 				ss = append(append(ss, ha.String()...), '"')
 			case 4: // IPv4 address.
@@ -430,7 +430,7 @@ func decodeTagData(src *bufio.Reader) []byte {
 				ip := net.IP(octets)
 				ss = append(append(ss, ip.String()...), '"')
 			default:
-				panic(fmt.Errorf("Unexpected Network Address length: %d (expected 4,6,16)", len(octets)))
+				panic(fmt.Errorf("Unexpected Network Address length: %d (expected 4,6,8,16,20)", len(octets)))
 			}
 			return ss
 
