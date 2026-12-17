@@ -316,6 +316,7 @@ var EncodeStringerTests = []struct {
 }{
 	{nil, `null`, "\xf6"},
 	{fmt.Stringer(nil), `null`, "\xf6"},
+	{(*typedNilStringer)(nil), `null`, "\xf6"},
 	{net.IPv4bcast, `"255.255.255.255"`, "\x6f\x32\x35\x35\x2e\x32\x35\x35\x2e\x32\x35\x35\x2e\x32\x35\x35"},
 }
 
@@ -326,6 +327,7 @@ var EncodeStringersTests = []struct {
 }{
 	{nil, `[]`, "\x9f\xff"},
 	{[]fmt.Stringer{}, `[]`, "\x9f\xff"},
+	{[]fmt.Stringer{(*typedNilStringer)(nil)}, `[null]`, "\x9f\xf6\xff"},
 	{[]fmt.Stringer{net.IPv4bcast}, `["255.255.255.255"]`, "\x9f\x6f255.255.255.255\xff"},
 	{[]fmt.Stringer{net.IPv4allsys, net.IPv4allrouter}, `["224.0.0.1","224.0.0.2"]`, "\x9f\x69224.0.0.1\x69224.0.0.2\xff"},
 }
@@ -375,3 +377,12 @@ func InterfaceMarshalFunc(v interface{}) ([]byte, error) {
 	}
 	return b, nil
 }
+
+// typedNilStringer is a nil pointer whose String method dereferences the
+// receiver, so calling it panics. It stands for the values a caller passes
+// when an optional dependency is absent.
+type typedNilStringer struct {
+	s string
+}
+
+func (t *typedNilStringer) String() string { return t.s }
