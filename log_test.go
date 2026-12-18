@@ -488,6 +488,39 @@ func TestFieldsSliceExtraneous(t *testing.T) {
 	}
 }
 
+func TestFieldsSliceNilStackMarshaler(t *testing.T) {
+	orig := ErrorStackMarshaler
+	ErrorStackMarshaler = func(err error) interface{} { return nil }
+	defer func() { ErrorStackMarshaler = orig }()
+
+	t.Run("event", func(t *testing.T) {
+		out := &bytes.Buffer{}
+		log := New(out)
+		log.Log().Stack().Fields([]interface{}{
+			"before", "one",
+			"error", errors.New("some error"),
+			"after", "two",
+			"count", 3,
+		}).Msg("")
+		if got, want := decodeIfBinaryToString(out.Bytes()), `{"before":"one","error":"some error","after":"two","count":3}`+"\n"; got != want {
+			t.Errorf("invalid log output:\ngot:  %v\nwant: %v", got, want)
+		}
+	})
+
+	t.Run("context", func(t *testing.T) {
+		out := &bytes.Buffer{}
+		log := New(out).With().Stack().Fields([]interface{}{
+			"before", "one",
+			"error", errors.New("some error"),
+			"after", "two",
+		}).Logger()
+		log.Log().Msg("")
+		if got, want := decodeIfBinaryToString(out.Bytes()), `{"before":"one","error":"some error","after":"two"}`+"\n"; got != want {
+			t.Errorf("invalid log output:\ngot:  %v\nwant: %v", got, want)
+		}
+	})
+}
+
 func TestFieldsNotMapSlice(t *testing.T) {
 	out := &bytes.Buffer{}
 	log := New(out)

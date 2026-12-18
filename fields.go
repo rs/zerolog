@@ -88,7 +88,8 @@ func appendFieldList(dst []byte, kvList []interface{}, stack bool, ctx context.C
 			if stack && ErrorStackMarshaler != nil {
 				switch m := ErrorStackMarshaler(val).(type) {
 				case nil:
-					return dst // do nothing with nil errors
+					// ErrorStackMarshaler returned nil — no stack trace to attach.
+					// Continue processing the remaining fields.
 				case LogObjectMarshaler:
 					dst = enc.AppendKey(dst, ErrorStackFieldName)
 					dst = appendObject(dst, m, stack, ctx, hooks)
