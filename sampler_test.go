@@ -71,6 +71,13 @@ var samplers = []struct {
 		},
 		120, 40, 40,
 	},
+	{
+		"BurstSamplerZeroPeriod",
+		func() Sampler {
+			return &BurstSampler{Burst: 20, Period: 0, NextSampler: &BasicSampler{N: 2}}
+		},
+		100, 50, 50,
+	},
 }
 
 func TestSamplers(t *testing.T) {
@@ -203,5 +210,26 @@ func TestRandomSamplerUint32Rates(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLevelSamplerConfiguredAndNilSamplers(t *testing.T) {
+	reject := &BasicSampler{N: 0}
+	configured := LevelSampler{
+		TraceSampler: reject,
+		DebugSampler: reject,
+		InfoSampler:  reject,
+		WarnSampler:  reject,
+		ErrorSampler: reject,
+	}
+	var empty LevelSampler
+
+	for _, lvl := range []Level{TraceLevel, DebugLevel, InfoLevel, WarnLevel, ErrorLevel} {
+		if configured.Sample(lvl) {
+			t.Errorf("level %s should be rejected by N=0 sampler", lvl)
+		}
+		if !empty.Sample(lvl) {
+			t.Errorf("level %s should default to true when sampler is nil", lvl)
+		}
 	}
 }
