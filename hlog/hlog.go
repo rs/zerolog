@@ -222,10 +222,9 @@ func RequestIDHandler(fieldKey, headerName string) func(next http.Handler) http.
 				r = r.WithContext(ctx)
 			}
 			if fieldKey != "" {
-				log := zerolog.Ctx(ctx)
-				log.UpdateContext(func(c zerolog.Context) zerolog.Context {
-					return c.Str(fieldKey, id.String())
-				})
+				log := zerolog.Ctx(ctx).With().Str(fieldKey, id.String()).Logger()
+				ctx = log.WithContext(ctx)
+				r = r.WithContext(ctx)
 			}
 			if headerName != "" {
 				w.Header().Set(headerName, id.String())
