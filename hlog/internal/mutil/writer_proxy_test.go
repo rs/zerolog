@@ -16,6 +16,18 @@ type readerFromResponseWriter struct {
 	status int
 }
 
+type pusherResponseWriter struct {
+	http.ResponseWriter
+	pushedTarget string
+	pushedOpts   *http.PushOptions
+}
+
+func (w *pusherResponseWriter) Push(target string, opts *http.PushOptions) error {
+	w.pushedTarget = target
+	w.pushedOpts = opts
+	return nil
+}
+
 func (w *readerFromResponseWriter) Header() http.Header {
 	return w.header
 }
@@ -56,5 +68,21 @@ func TestFancyWriterReadFromWithTeeCountsBytesOnce(t *testing.T) {
 	}
 	if got := tee.String(); got != body {
 		t.Errorf("tee body = %q, want %q", got, body)
+	}
+}
+
+func TestWrapWriterPreservesPusher(t *testing.T) {
+	response := &pusherResponseWriter{ResponseWriter: &readerFromResponseWriter{header: make(http.Header)}}
+	writer := WrapWriter(response)
+	pusher, ok := writer.(http.Pusher)
+	if !ok {
+		t.Fatal("wrapped writer does not implement http.Pusher")
+	}
+	opts := &http.PushOptions{Header: http.Header{"X-Test": []string{"value"}}}
+	if err := pusher.Push("/asset.js", opts); err != nil {
+		t.Fatal(err)
+	}
+	if response.pushedTarget != "/asset.js" || response.pushedOpts != opts {
+		t.Fatalf("Push() = (%q, %#v), want (%q, %#v)", response.pushedTarget, response.pushedOpts, "/asset.js", opts)
 	}
 }
