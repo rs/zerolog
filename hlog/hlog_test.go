@@ -215,6 +215,28 @@ func TestRequestIDHandler(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), r)
 }
 
+func TestRequestIDHandlerDoesNotMutateBaseLogger(t *testing.T) {
+	out := &bytes.Buffer{}
+	base := zerolog.New(out)
+	h := RequestIDHandler("id", "")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		FromRequest(r).Log().Msg("")
+	}))
+	h = NewHandler(base)(h)
+	for i := 0; i < 2; i++ {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		h.ServeHTTP(httptest.NewRecorder(), r)
+	}
+	lines := bytes.Split(bytes.TrimSpace(out.Bytes()), []byte{'\n'})
+	if len(lines) != 2 {
+		t.Fatalf("got %d log lines, want 2: %q", len(lines), out.String())
+	}
+	for i, line := range lines {
+		if bytes.Count(line, []byte(`"id"`)) != 1 {
+			t.Errorf("log line %d contains %q, want one id field", i, line)
+		}
+	}
+}
+
 func TestCustomHeaderHandler(t *testing.T) {
 	out := &bytes.Buffer{}
 	r := &http.Request{
