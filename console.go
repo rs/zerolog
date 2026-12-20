@@ -26,8 +26,7 @@ const (
 	colorCyan
 	colorWhite
 
-	colorBold     = 1
-	colorDarkGray = 90
+	colorBold = 1
 
 	unknownLevel = "???"
 )
@@ -327,7 +326,7 @@ func (w ConsoleWriter) writePart(buf *bytes.Buffer, evt map[string]interface{}, 
 		}
 	case TimestampFieldName:
 		if w.FormatTimestamp == nil {
-			f = consoleDefaultFormatTimestamp(w.TimeFormat, w.TimeLocation, w.NoColor)
+			f = consoleDefaultFormatTimestamp(w.TimeFormat, w.TimeLocation)
 		} else {
 			f = w.FormatTimestamp
 		}
@@ -433,7 +432,7 @@ func consoleDefaultPartsOrder() []string {
 	}
 }
 
-func consoleDefaultFormatTimestamp(timeFormat string, location *time.Location, noColor bool) Formatter {
+func consoleDefaultFormatTimestamp(timeFormat string, location *time.Location) Formatter {
 	if timeFormat == "" {
 		timeFormat = consoleDefaultTimeFormat
 	}
@@ -473,7 +472,7 @@ func consoleDefaultFormatTimestamp(timeFormat string, location *time.Location, n
 				t = ts.In(location).Format(timeFormat)
 			}
 		}
-		return colorize(t, colorDarkGray, noColor)
+		return t
 	}
 }
 
