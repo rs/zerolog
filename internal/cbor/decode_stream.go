@@ -489,9 +489,9 @@ func decodeTimeStamp(src *bufio.Reader) []byte {
 	} else if tsMajor == majorTypeSimpleAndFloat {
 		n, _ := decodeFloat(src)
 		secs := int64(n)
-		n -= float64(secs)
-		n *= float64(1e9)
-		t := time.Unix(secs, int64(n))
+		// The fractional part can land just short of a whole nanosecond.
+		nanos := math.Round((n - float64(secs)) * 1e9)
+		t := time.Unix(secs, int64(nanos))
 		if decodeTimeZone != nil {
 			t = t.In(decodeTimeZone)
 		} else {
