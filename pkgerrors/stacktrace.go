@@ -40,30 +40,43 @@ func frameField(f errors.Frame, s *state, c rune) string {
 	return string(s.b)
 }
 
+type stackTracer interface {
+	StackTrace() errors.StackTrace
+}
+
+func findStackTracer(err error) stackTracer {
+	for err != nil {
+		if st, ok := err.(stackTracer); ok {
+			return st
+		}
+		if asErr, ok := err.(interface{ As(interface{}) bool }); ok {
+			var st stackTracer
+			if asErr.As(&st) && st != nil {
+				return st
+			}
+		}
+		switch u := err.(type) {
+		case interface{ Unwrap() error }:
+			err = u.Unwrap()
+		case interface{ Unwrap() []error }:
+			for _, sub := range u.Unwrap() {
+				if st := findStackTracer(sub); st != nil {
+					return st
+				}
+			}
+			return nil
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
 // MarshalStack implements pkg/errors stack trace marshaling.
 //
 // zerolog.ErrorStackMarshaler = MarshalStack
 func MarshalStack(err error) interface{} {
-	type stackTracer interface {
-		StackTrace() errors.StackTrace
-	}
-	var sterr stackTracer
-	var ok bool
-	for err != nil {
-		sterr, ok = err.(stackTracer)
-		if ok {
-			break
-		}
-
-		u, ok := err.(interface {
-			Unwrap() error
-		})
-		if !ok {
-			return nil
-		}
-
-		err = u.Unwrap()
-	}
+	sterr := findStackTracer(err)
 	if sterr == nil {
 		return nil
 	}
