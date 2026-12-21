@@ -113,10 +113,23 @@ var mapDecodeTestCases = []struct {
 	Bin  []byte
 	Json string
 }{
-	{[]byte("\xa2\x64IETF\x20"), "{\"IETF\":-1}"},
-	{[]byte("\xa2\x65Array\x84\x20\x00\x18\xc8\x14"), "{\"Array\":[-1,0,200,20]}"},
-	{[]byte("\xa6\x61\x61\x01\x61\x62\x02\x61\x63\x03"), "{\"a\":1,\"b\":2,\"c\":3}"},
+	{[]byte("\xa1\x64IETF\x20"), "{\"IETF\":-1}"},
+	{[]byte("\xa1\x65Array\x84\x20\x00\x18\xc8\x14"), "{\"Array\":[-1,0,200,20]}"},
+	{[]byte("\xa3\x61\x61\x01\x61\x62\x02\x61\x63\x03"), "{\"a\":1,\"b\":2,\"c\":3}"},
 	{[]byte("\xbf\x61a\x01\x61b\x02\xff"), "{\"a\":1,\"b\":2}"},
+}
+
+func TestDecodeMapStream(t *testing.T) {
+	// A nested definite-length map followed by another pair and a second object.
+	src := strings.NewReader("\xa2\x61a\xa1\x61b\x01\x61c\x02\xa0")
+	var dst bytes.Buffer
+	if err := Cbor2JsonManyObjects(src, &dst); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"a":{"b":1},"c":2}` + "\n{}\n"
+	if got := dst.String(); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 }
 
 func TestDecodeMap(t *testing.T) {
