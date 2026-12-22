@@ -377,7 +377,7 @@ func (l *Logger) Error() *Event {
 //
 // You must call Msg on the returned event in order to send the event.
 func (l *Logger) Err(err error) *Event {
-	if err != nil {
+	if err != nil && !isNilValue(err) {
 		return l.Error().Err(err)
 	}
 

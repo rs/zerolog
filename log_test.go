@@ -357,6 +357,16 @@ func TestFieldsTypedNilErrors(t *testing.T) {
 	}
 }
 
+func TestLoggerErrWithTypedNilError(t *testing.T) {
+	var nilErr *net.OpError
+	out := &bytes.Buffer{}
+	log := New(out)
+	log.Err(nilErr).Msg("typed nil")
+	if got, want := decodeIfBinaryToString(out.Bytes()), `{"level":"info","message":"typed nil"}`+"\n"; got != want {
+		t.Errorf("invalid log output:\ngot:  %s\nwant: %s", got, want)
+	}
+}
+
 func TestFieldsErrs(t *testing.T) {
 	var err error = nil
 	out := &bytes.Buffer{}
