@@ -332,6 +332,20 @@ func TestFieldsErr(t *testing.T) {
 	}
 }
 
+func TestFieldsNilRawMessage(t *testing.T) {
+	var out bytes.Buffer
+	var raw json.RawMessage
+	log := New(&out).With().Fields(map[string]interface{}{"request": raw}).Logger()
+	log.Log().Fields([]interface{}{
+		"response", raw,
+		"metadata", json.RawMessage(`{"id":42}`),
+	}).Msg("")
+
+	if got, want := decodeIfBinaryToString(out.Bytes()), `{"request":null,"response":null,"metadata":{"id":42}}`+"\n"; got != want {
+		t.Errorf("invalid log output:\ngot:  %s\nwant: %s", got, want)
+	}
+}
+
 func TestFieldsTypedNilErrors(t *testing.T) {
 	var nilErr *net.OpError
 	fields := map[string]interface{}{
