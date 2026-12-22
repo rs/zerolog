@@ -309,7 +309,11 @@ func appendFieldList(dst []byte, kvList []interface{}, stack bool, ctx context.C
 		case net.HardwareAddr:
 			dst = enc.AppendMACAddr(dst, val)
 		case json.RawMessage:
-			dst = appendJSON(dst, val)
+			if val == nil {
+				dst = enc.AppendNil(dst)
+			} else {
+				dst = appendJSON(dst, val)
+			}
 		default:
 			if lom, ok := val.(LogObjectMarshaler); ok {
 				dst = appendObject(dst, lom, stack, ctx, hooks)
