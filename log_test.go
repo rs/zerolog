@@ -16,6 +16,15 @@ import (
 	"time"
 )
 
+func TestInterfaceNestedNaN(t *testing.T) {
+	// Only a top-level float can fall back to the typed encoder.
+	got := enc.AppendInterface(nil, map[string]float64{"a": math.NaN()})
+	want := enc.AppendString(nil, "marshaling error: json: unsupported value: NaN")
+	if !bytes.Equal(got, want) {
+		t.Errorf("AppendInterface(map with NaN) = %x, want %x", got, want)
+	}
+}
+
 func TestInterfaceMarshalFuncNonFinite(t *testing.T) {
 	original := InterfaceMarshalFunc
 	defer func() { InterfaceMarshalFunc = original }()
