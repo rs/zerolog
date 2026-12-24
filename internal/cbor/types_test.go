@@ -433,7 +433,10 @@ func TestAppendInts64(t *testing.T) {
 
 func TestAppendInt(t *testing.T) {
 	for _, tc := range internal.IntegerTestCases {
-		s := enc.AppendInt([]byte{}, tc.Val)
+		if int64(int(tc.Val)) != tc.Val {
+			continue // does not fit in int on 32-bit platforms
+		}
+		s := enc.AppendInt([]byte{}, int(tc.Val))
 		got := string(s)
 		if got != tc.Binary {
 			t.Errorf("AppendInt(0x%x)=0x%s, want: 0x%s",
@@ -446,12 +449,14 @@ func TestAppendInt(t *testing.T) {
 func TestAppendInts(t *testing.T) {
 	array := make([]int, 0)
 	want := make([]byte, 0)
-	want = append(want, 0x98) // start array
-	want = append(want, 0x33) // for signed int elements
 	for _, tc := range internal.IntegerTestCases {
+		if int64(int(tc.Val)) != tc.Val {
+			continue // does not fit in int on 32-bit platforms
+		}
 		array = append(array, int(tc.Val))
 		want = append(want, tc.Binary...)
 	}
+	want = append([]byte{0x98, byte(len(array))}, want...) // start array
 
 	got := enc.AppendInts([]byte{}, array)
 	if !bytes.Equal(got, want) {
@@ -739,7 +744,10 @@ func TestAppendUints64(t *testing.T) {
 
 func TestAppendUint(t *testing.T) {
 	for _, tc := range internal.UnsignedIntegerTestCases {
-		s := enc.AppendUint([]byte{}, tc.Val)
+		if uint64(uint(tc.Val)) != tc.Val {
+			continue // does not fit in uint on 32-bit platforms
+		}
+		s := enc.AppendUint([]byte{}, uint(tc.Val))
 		got := string(s)
 		want := tc.Bigbinary
 		if tc.Val == math.MaxUint64 {
@@ -756,9 +764,10 @@ func TestAppendUint(t *testing.T) {
 func TestAppendUints(t *testing.T) {
 	array := make([]uint, 0)
 	want := make([]byte, 0)
-	want = append(want, 0x98) // start array
-	want = append(want, 0x21) // for unsigned int elements
 	for _, tc := range internal.UnsignedIntegerTestCases {
+		if uint64(uint(tc.Val)) != tc.Val {
+			continue // does not fit in uint on 32-bit platforms
+		}
 		array = append(array, uint(tc.Val))
 		expected := tc.Bigbinary
 		if tc.Val == math.MaxUint64 {
@@ -766,6 +775,7 @@ func TestAppendUints(t *testing.T) {
 		}
 		want = append(want, expected...)
 	}
+	want = append([]byte{0x98, byte(len(array))}, want...) // start array
 
 	got := enc.AppendUints([]byte{}, array)
 	if !bytes.Equal(got, want) {
