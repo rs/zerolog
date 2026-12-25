@@ -3,6 +3,8 @@ package zerolog
 import (
 	"bytes"
 	"errors"
+	"fmt"
+	"runtime"
 	"testing"
 )
 
@@ -142,5 +144,37 @@ func TestContext_ErrWithStackMarshalerInterface(t *testing.T) {
 	want := `{"level":"info","stack":42,"error":"test error","message":"test message"}` + "\n"
 	if got != want {
 		t.Errorf("Context.Err() with stack marshaler interface = %q, want %q", got, want)
+	}
+}
+
+func TestContext_CallerWithSkipFrameCountGlobal(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf).With().CallerWithSkipFrameCount(-1).Logger()
+
+	_, file, line, _ := runtime.Caller(0)
+	wantCaller := fmt.Sprintf("%s:%d", file, line+2)
+	log.Log().Msg("")
+
+	got := decodeIfBinaryToString(buf.Bytes())
+	want := `{"caller":"` + wantCaller + `"}` + "\n"
+	if got != want {
+		t.Errorf("CallerWithSkipFrameCount(-1) = %q, want %q", got, want)
+	}
+
+	origSkip := CallerSkipFrameCount
+	defer func() { CallerSkipFrameCount = origSkip }()
+	CallerSkipFrameCount = 3
+
+	buf.Reset()
+	_, file, line, _ = runtime.Caller(0)
+	wantCaller = fmt.Sprintf("%s:%d", file, line+4)
+	func() {
+		log.Log().Msg("")
+	}()
+
+	got = decodeIfBinaryToString(buf.Bytes())
+	want = `{"caller":"` + wantCaller + `"}` + "\n"
+	if got != want {
+		t.Errorf("CallerWithSkipFrameCount(-1) with CallerSkipFrameCount=3 = %q, want %q", got, want)
 	}
 }
