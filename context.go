@@ -497,6 +497,9 @@ func (c Context) Caller() Context {
 // The specified skipFrameCount int will override the global CallerSkipFrameCount for this context's respective logger.
 // If set to -1 the global CallerSkipFrameCount will be used.
 func (c Context) CallerWithSkipFrameCount(skipFrameCount int) Context {
+	if skipFrameCount == -1 {
+		return c.Caller()
+	}
 	c.l = c.l.Hook(newCallerHook(skipFrameCount))
 	return c
 }
