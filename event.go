@@ -273,11 +273,24 @@ func (e *Event) Objects(key string, objs []LogObjectMarshaler) *Event {
 		return e
 	}
 	e.buf = enc.AppendArrayStart(enc.AppendKey(e.buf, key))
-	for i, obj := range objs {
-		e.buf = appendObject(e.buf, obj, e.stack, e.ctx, e.ch)
-		if i < (len(objs) - 1) {
-			e.buf = enc.AppendArrayDelim(e.buf)
+	if len(objs) > 0 {
+		// Reuse a scratch event for this array. Marshalers may change its
+		// state, so start each object with the parent's original settings.
+		scratch := eventPool.Get().(*Event)
+		buf := scratch.buf
+		for i, obj := range objs {
+			if i > 0 {
+				e.buf = enc.AppendArrayDelim(e.buf)
+			}
+			*scratch = Event{
+				buf: e.buf, w: discardLevelWriter, level: DebugLevel,
+				stack: e.stack, ctx: e.ctx, ch: e.ch,
+			}
+			scratch.appendObject(obj)
+			e.buf = scratch.buf
 		}
+		scratch.buf = buf
+		putEvent(scratch)
 	}
 	e.buf = enc.AppendArrayEnd(e.buf)
 	return e

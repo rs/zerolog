@@ -1538,3 +1538,98 @@ func TestOutputPreservesGoContext(t *testing.T) {
 		t.Errorf("Logger.Output() dropped the Go context: hook saw %q, want %q", probe.saw, "abc-123")
 	}
 }
+
+type stateMutatingObj struct {
+	id         string
+	mutate     bool
+	nestedObjs []LogObjectMarshaler
+	sawCtx     *string
+	sawSkip    *int
+	sawEnabled *bool
+}
+
+func (o stateMutatingObj) MarshalZerologObject(e *Event) {
+	if o.sawCtx != nil {
+		if v, ok := e.GetCtx().Value(outputCtxProbeKey{}).(string); ok {
+			*o.sawCtx = v
+		}
+	}
+	if o.sawSkip != nil {
+		*o.sawSkip = e.skipFrame
+	}
+	if o.sawEnabled != nil {
+		*o.sawEnabled = e.Enabled()
+	}
+	e.Str("id", o.id)
+	if o.mutate {
+		e.Stack()
+		e.Ctx(context.WithValue(context.Background(), outputCtxProbeKey{}, "mutated"))
+		e.CallerSkipFrame(5)
+		e.Discard()
+	}
+	if len(o.nestedObjs) > 0 {
+		e.Objects("nested", o.nestedObjs)
+	}
+}
+
+func TestObjectsIsolationAndState(t *testing.T) {
+	t.Run("event_objects_isolation_and_nesting", func(t *testing.T) {
+		var sawCtx2, sawNestedCtx string
+		var sawSkip2, sawNestedSkip int
+		var sawEnabled2, sawNestedEnabled bool
+
+		out := &bytes.Buffer{}
+		probe := &outputCtxProbeHook{}
+		log := New(out).Hook(probe).With().
+			Ctx(context.WithValue(context.Background(), outputCtxProbeKey{}, "parent")).
+			Logger()
+
+		ev := log.Info().CallerSkipFrame(2)
+		ev.Objects("objs", []LogObjectMarshaler{
+			stateMutatingObj{
+				id:     "first",
+				mutate: true,
+				nestedObjs: []LogObjectMarshaler{
+					stateMutatingObj{
+						id:         "inner",
+						sawCtx:     &sawNestedCtx,
+						sawSkip:    &sawNestedSkip,
+						sawEnabled: &sawNestedEnabled,
+					},
+				},
+			},
+			stateMutatingObj{
+				id:         "second",
+				sawCtx:     &sawCtx2,
+				sawSkip:    &sawSkip2,
+				sawEnabled: &sawEnabled2,
+			},
+		})
+		ev.Objects("empty", nil)
+
+		if ev.skipFrame != 2 {
+			t.Errorf("parent skipFrame = %d, want 2", ev.skipFrame)
+		}
+		if ev.stack {
+			t.Error("parent stack unexpectedly enabled")
+		}
+		if !ev.Enabled() {
+			t.Error("parent event unexpectedly discarded")
+		}
+		ev.Msg("done")
+
+		want := `{"level":"info","objs":[{"id":"first","nested":[{"id":"inner"}]},{"id":"second"}],"empty":[],"message":"done"}` + "\n"
+		if got := decodeIfBinaryToString(out.Bytes()); got != want {
+			t.Errorf("unexpected output:\ngot:  %s\nwant: %s", got, want)
+		}
+		if sawNestedCtx != "mutated" || !sawNestedEnabled || sawNestedSkip != 0 {
+			t.Errorf("nested object saw ctx=%q enabled=%v skip=%d; want mutated, true, 0", sawNestedCtx, sawNestedEnabled, sawNestedSkip)
+		}
+		if sawCtx2 != "parent" || !sawEnabled2 || sawSkip2 != 0 {
+			t.Errorf("second object saw ctx=%q enabled=%v skip=%d; want parent, true, 0", sawCtx2, sawEnabled2, sawSkip2)
+		}
+		if probe.saw != "parent" {
+			t.Errorf("hook saw ctx=%q, want parent", probe.saw)
+		}
+	})
+}
