@@ -595,6 +595,22 @@ func TestConsoleWriterConfiguration(t *testing.T) {
 		}
 	})
 
+	t.Run("PartsOrder formats boolean custom fields", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		w := zerolog.ConsoleWriter{
+			Out:        buf,
+			NoColor:    true,
+			PartsOrder: []string{"cached", "retry", zerolog.MessageFieldName},
+		}
+
+		log := zerolog.New(w)
+		log.Info().Bool("cached", true).Bool("retry", false).Msg("response")
+
+		if got, want := buf.String(), "true false response\n"; got != want {
+			t.Errorf("Unexpected output %q, want: %q", got, want)
+		}
+	})
+
 	t.Run("PartsOrder skips a missing custom field", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		w := zerolog.ConsoleWriter{
