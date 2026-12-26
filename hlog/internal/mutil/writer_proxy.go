@@ -64,7 +64,7 @@ func (b *basicWriter) WriteHeader(code int) {
 }
 
 func (b *basicWriter) Write(buf []byte) (int, error) {
-	b.WriteHeader(http.StatusOK)
+	b.maybeWriteHeader()
 	n, err := b.ResponseWriter.Write(buf)
 	if b.tee != nil {
 		_, err2 := b.tee.Write(buf[:n])
@@ -127,9 +127,12 @@ func (f *fancyWriter) ReadFrom(r io.Reader) (int64, error) {
 		return io.Copy(&f.basicWriter, r)
 	}
 	rf := f.basicWriter.ResponseWriter.(io.ReaderFrom)
-	f.basicWriter.maybeWriteHeader()
-
 	n, err := rf.ReadFrom(r)
+	// ReadFrom commits an implicit 200 only when it writes data.
+	if n > 0 && !f.wroteHeader {
+		f.code = http.StatusOK
+		f.wroteHeader = true
+	}
 	f.bytes += int(n)
 	return n, err
 }

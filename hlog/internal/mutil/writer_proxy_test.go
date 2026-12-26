@@ -34,6 +34,45 @@ func (w *readerFromResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error)
 	return nil, nil, nil
 }
 
+func TestFancyWriterReadFromStatus(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		body   string
+		status int
+		want   int
+	}{
+		{"empty", "", 0, 0},
+		{"implicit", "body", 0, http.StatusOK},
+		{"explicit", "body", http.StatusCreated, http.StatusCreated},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			response := &readerFromResponseWriter{header: make(http.Header)}
+			writer := WrapWriter(response)
+			if tt.status != 0 {
+				writer.WriteHeader(tt.status)
+			}
+
+			// Hide strings.Reader.WriteTo so io.Copy uses ReadFrom.
+			_, err := io.Copy(writer, io.LimitReader(strings.NewReader(tt.body), int64(len(tt.body))))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := writer.Status(); got != tt.want {
+				t.Errorf("Status() = %d, want %d", got, tt.want)
+			}
+			if got := writer.BytesWritten(); got != len(tt.body) {
+				t.Errorf("BytesWritten() = %d, want %d", got, len(tt.body))
+			}
+			if tt.body == "" {
+				writer.WriteHeader(http.StatusNoContent)
+				if response.status != http.StatusNoContent {
+					t.Errorf("response status = %d, want 204", response.status)
+				}
+			}
+		})
+	}
+}
+
 func TestFancyWriterReadFromWithTeeCountsBytesOnce(t *testing.T) {
 	response := &readerFromResponseWriter{header: make(http.Header)}
 	writer := WrapWriter(response)
