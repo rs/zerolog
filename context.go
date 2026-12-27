@@ -28,6 +28,11 @@ func (c Context) Fields(fields interface{}) Context {
 
 // Dict adds the field key with the dict to the logger context.
 func (c Context) Dict(key string, dict *Event) Context {
+	if dict == nil {
+		c.l.context = enc.AppendNil(enc.AppendKey(c.l.context, key))
+		return c
+	}
+
 	dict.buf = enc.AppendEndMarker(dict.buf)
 	c.l.context = append(enc.AppendKey(c.l.context, key), dict.buf...)
 	putEvent(dict)

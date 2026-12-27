@@ -32,6 +32,10 @@ type Event struct {
 }
 
 func putEvent(e *Event) {
+	if e == nil {
+		return
+	}
+
 	// prevent any subsequent use of the Event contextual state and truncate the buffer
 	e.w = nil
 	e.done = nil
@@ -181,6 +185,11 @@ func (e *Event) Fields(fields interface{}) *Event {
 // Use e.CreateDict() to create the dictionary.
 func (e *Event) Dict(key string, dict *Event) *Event {
 	if e != nil {
+		if dict == nil {
+			e.buf = enc.AppendNil(enc.AppendKey(e.buf, key))
+			return e
+		}
+
 		dict.buf = enc.AppendEndMarker(dict.buf)
 		e.buf = append(enc.AppendKey(e.buf, key), dict.buf...)
 	}
