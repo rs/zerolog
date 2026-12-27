@@ -17,8 +17,8 @@ type ctxKey struct{}
 // WithContext returns a copy of ctx with the receiver attached. The Logger
 // attached to the provided Context (if any) will not be affected. If the
 // receiver's log level is Disabled it will only be attached to the returned
-// Context if the provided Context has a previously attached Logger. If the
-// provided Context has no attached Logger, a Disabled Logger will not be
+// Context if the provided Context has a previously attached Logger or
+// DefaultContextLogger is not nil. Otherwise, a Disabled Logger will not be
 // attached.
 //
 // Note: to modify the existing Logger attached to a Context (instead of
@@ -31,7 +31,7 @@ type ctxKey struct{}
 //	    return c.Str("bar", "baz")
 //	})
 func (l Logger) WithContext(ctx context.Context) context.Context {
-	if _, ok := ctx.Value(ctxKey{}).(*Logger); !ok && l.level == Disabled {
+	if _, ok := ctx.Value(ctxKey{}).(*Logger); !ok && l.level == Disabled && DefaultContextLogger == nil {
 		// Do not store disabled logger.
 		return ctx
 	}
