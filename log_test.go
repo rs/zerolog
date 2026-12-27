@@ -1180,6 +1180,23 @@ func TestOutputWithContext(t *testing.T) {
 	}
 }
 
+func TestLoggerWriteTrimsCarriageReturn(t *testing.T) {
+	out := &bytes.Buffer{}
+	logger := New(out)
+
+	n, err := logger.Write([]byte("line\r\n"))
+	if err != nil {
+		t.Fatalf("Logger.Write returned an error: %v", err)
+	}
+	if n != len("line\r\n") {
+		t.Fatalf("Logger.Write wrote %d bytes, want %d", n, len("line\r\n"))
+	}
+
+	if got, want := decodeIfBinaryToString(out.Bytes()), `{"message":"line"}`+"\n"; got != want {
+		t.Fatalf("unexpected log output: got %q, want %q", got, want)
+	}
+}
+
 func TestCallerMarshalFunc(t *testing.T) {
 	out := &bytes.Buffer{}
 	log := New(out)
