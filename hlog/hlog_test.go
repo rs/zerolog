@@ -433,3 +433,14 @@ func TestGetHost(t *testing.T) {
 		})
 	}
 }
+
+func TestGetHostBracketedIPv6WithoutPort(t *testing.T) {
+	for _, tt := range []struct{ input, expected string }{
+		{"[2001:db8::1]", "2001:db8::1"},
+		{"[::1]", "::1"},
+	} {
+		if got := getHost(tt.input); got != tt.expected {
+			t.Errorf("getHost(%q) = %q, want %q", tt.input, got, tt.expected)
+		}
+	}
+}

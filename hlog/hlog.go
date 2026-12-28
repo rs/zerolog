@@ -98,6 +98,12 @@ func getHost(hostPort string) string {
 
 	host, _, err := net.SplitHostPort(hostPort)
 	if err != nil {
+		// A bracketed IPv6 literal without a port, such as "[::1]", is a
+		// valid Host header; strip the brackets so it matches the
+		// host-with-port form.
+		if len(hostPort) > 2 && hostPort[0] == '[' && hostPort[len(hostPort)-1] == ']' {
+			return hostPort[1 : len(hostPort)-1]
+		}
 		return hostPort
 	}
 	return host
