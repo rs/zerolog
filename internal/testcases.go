@@ -30,7 +30,7 @@ var BooleanArrayTestCases = []struct {
 }
 
 var IntegerTestCases = []struct {
-	Val    int
+	Val    int64
 	Binary string
 }{
 	// Value included in the type.
@@ -105,7 +105,7 @@ var IntegerTestCases = []struct {
 }
 
 type UnsignedIntTestCase struct {
-	Val       uint
+	Val       uint64
 	Binary    string
 	Bigbinary string
 }
@@ -130,7 +130,7 @@ func unsignedIntegerTestCases() []UnsignedIntTestCase {
 		if itc.Val < 0 {
 			continue
 		}
-		cases = append(cases, UnsignedIntTestCase{Val: uint(itc.Val), Binary: itc.Binary, Bigbinary: itc.Binary})
+		cases = append(cases, UnsignedIntTestCase{Val: uint64(itc.Val), Binary: itc.Binary, Bigbinary: itc.Binary})
 	}
 	return cases
 }
@@ -334,7 +334,7 @@ var TimeIntegerTestcases = []struct {
 	Txt     string
 	Binary  string
 	RfcStr  string
-	UnixInt int
+	UnixInt int64
 }{
 	{"2013-02-03T19:54:00-08:00", "\xc1\x1a\x51\x0f\x30\xd8", "2013-02-04T03:54:00Z", 1359950040},
 	{"1950-02-03T19:54:00-08:00", "\xc1\x3a\x25\x71\x93\xa7", "1950-02-04T03:54:00Z", -628200360},

@@ -223,7 +223,7 @@ func TestAppendTimePastPresentFloat(t *testing.T) {
 	}
 }
 func TestAppendTimes(t *testing.T) {
-	doOne := func(multiplier int, format string) {
+	doOne := func(multiplier int64, format string) {
 		array := make([]time.Time, 0)
 		want := append([]byte{}, '[')
 		want = append(want, ']')
