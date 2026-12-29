@@ -54,12 +54,16 @@ func NewPoller(d Diode, opts ...PollerConfigOption) *Poller {
 }
 
 // Next polls the diode until data is available or until the context is done.
-// If the context is done, then nil will be returned.
+// After cancellation, Next returns nil once the diode is empty.
 func (p *Poller) Next() GenericDataType {
 	for {
 		data, ok := p.Diode.TryNext()
 		if !ok {
 			if p.isDone() {
+				// A write may have completed between the empty read and cancellation.
+				if data, ok := p.Diode.TryNext(); ok {
+					return data
+				}
 				return nil
 			}
 
