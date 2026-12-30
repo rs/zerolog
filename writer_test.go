@@ -281,6 +281,24 @@ func TestTriggerLevelWriter(t *testing.T) {
 	}
 }
 
+func TestTriggerLevelWriterCloseClosesUnderlyingWriter(t *testing.T) {
+	for _, buffered := range []bool{false, true} {
+		closable := &closableBuffer{Buffer: &bytes.Buffer{}}
+		writer := TriggerLevelWriter{Writer: LevelWriterAdapter{closable}, ConditionalLevel: DebugLevel, TriggerLevel: ErrorLevel}
+		if buffered {
+			if _, err := writer.WriteLevel(DebugLevel, []byte("debug\n")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if !closable.closed {
+			t.Errorf("buffered=%v: Close did not close the underlying writer", buffered)
+		}
+	}
+}
+
 func TestLevelWriterAdapter_Close(t *testing.T) {
 	// Test with closable writer
 	buf := &bytes.Buffer{}
