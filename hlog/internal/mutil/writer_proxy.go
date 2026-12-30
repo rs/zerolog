@@ -33,11 +33,21 @@ func WrapWriter(w http.ResponseWriter) WriterProxy {
 	_, cn := w.(http.CloseNotifier)
 	_, fl := w.(http.Flusher)
 	_, hj := w.(http.Hijacker)
+	_, ps := w.(http.Pusher)
 	_, rf := w.(io.ReaderFrom)
 
 	bw := basicWriter{ResponseWriter: w}
+	if cn && fl && hj && rf && ps {
+		return &fancyWriter{bw}
+	}
 	if cn && fl && hj && rf {
 		return &fancyWriter{bw}
+	}
+	if fl && ps {
+		return &pushFlushWriter{flushWriter{bw}}
+	}
+	if ps {
+		return &pushWriter{bw}
 	}
 	if fl {
 		return &flushWriter{bw}
@@ -107,6 +117,22 @@ type fancyWriter struct {
 	basicWriter
 }
 
+type pushWriter struct {
+	basicWriter
+}
+
+func (p *pushWriter) Push(target string, opts *http.PushOptions) error {
+	return p.basicWriter.ResponseWriter.(http.Pusher).Push(target, opts)
+}
+
+type pushFlushWriter struct {
+	flushWriter
+}
+
+func (p *pushFlushWriter) Push(target string, opts *http.PushOptions) error {
+	return p.flushWriter.basicWriter.ResponseWriter.(http.Pusher).Push(target, opts)
+}
+
 func (f *fancyWriter) CloseNotify() <-chan bool {
 	cn := f.basicWriter.ResponseWriter.(http.CloseNotifier)
 	return cn.CloseNotify()
@@ -134,6 +160,10 @@ func (f *fancyWriter) ReadFrom(r io.Reader) (int64, error) {
 	return n, err
 }
 
+func (f *fancyWriter) Push(target string, opts *http.PushOptions) error {
+	return f.basicWriter.ResponseWriter.(http.Pusher).Push(target, opts)
+}
+
 type flushWriter struct {
 	basicWriter
 }
@@ -148,5 +178,8 @@ var (
 	_ http.Flusher       = &fancyWriter{}
 	_ http.Hijacker      = &fancyWriter{}
 	_ io.ReaderFrom      = &fancyWriter{}
+	_ http.Pusher        = &fancyWriter{}
+	_ http.Pusher        = &pushWriter{}
+	_ http.Pusher        = &pushFlushWriter{}
 	_ http.Flusher       = &flushWriter{}
 )
