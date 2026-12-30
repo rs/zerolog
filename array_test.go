@@ -1,6 +1,7 @@
 package zerolog
 
 import (
+	"bytes"
 	"fmt"
 	"net"
 	"testing"
@@ -77,5 +78,24 @@ func TestArrayTypedNilErrors(t *testing.T) {
 		if got := decodeObjectToStr(a.write(nil)); got != want {
 			t.Errorf("%s: got %s, want %s", name, got, want)
 		}
+	}
+}
+
+func TestArrayErrsNilEncodeNativeNull(t *testing.T) {
+	var typedNil *net.OpError
+
+	got := Arr().Errs([]error{nil, typedNil, fmt.Errorf("middle")}).write(nil)
+
+	elements := enc.AppendNil(nil)
+	elements = enc.AppendArrayDelim(elements)
+	elements = enc.AppendNil(elements)
+	elements = enc.AppendArrayDelim(elements)
+	elements = enc.AppendString(elements, "middle")
+	want := enc.AppendArrayStart(nil)
+	want = append(want, elements...)
+	want = enc.AppendArrayEnd(want)
+
+	if !bytes.Equal(got, want) {
+		t.Errorf("Array.Errs() nil encoding\ngot:  %x\nwant: %x", got, want)
 	}
 }
