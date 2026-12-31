@@ -543,6 +543,9 @@ func consoleDefaultFormatFieldName(noColor bool) Formatter {
 }
 
 func consoleDefaultFormatFieldValue(i interface{}) string {
+	if b, ok := i.(bool); ok {
+		return strconv.FormatBool(b)
+	}
 	return fmt.Sprintf("%s", i)
 }
 
