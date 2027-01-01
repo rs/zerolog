@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -56,5 +57,41 @@ func TestFancyWriterReadFromWithTeeCountsBytesOnce(t *testing.T) {
 	}
 	if got := tee.String(); got != body {
 		t.Errorf("tee body = %q, want %q", got, body)
+	}
+}
+
+type flushErrorWriter struct {
+	*httptest.ResponseRecorder
+}
+
+func (*flushErrorWriter) FlushError() error { return io.ErrClosedPipe }
+
+type fancyFlushErrorWriter struct {
+	*readerFromResponseWriter
+}
+
+func (*fancyFlushErrorWriter) FlushError() error { return io.ErrClosedPipe }
+
+func TestWrapWriterPreservesFlushError(t *testing.T) {
+	for name, response := range map[string]http.ResponseWriter{
+		"flush": &flushErrorWriter{httptest.NewRecorder()},
+		"fancy": &fancyFlushErrorWriter{&readerFromResponseWriter{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := http.NewResponseController(WrapWriter(response)).Flush()
+			if err != io.ErrClosedPipe {
+				t.Fatalf("Flush() = %v, want %v", err, io.ErrClosedPipe)
+			}
+		})
+	}
+}
+
+func TestWrapWriterFlushWithoutErrorMethod(t *testing.T) {
+	response := httptest.NewRecorder()
+	if err := http.NewResponseController(WrapWriter(response)).Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if !response.Flushed {
+		t.Fatal("underlying writer was not flushed")
 	}
 }
