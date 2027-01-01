@@ -611,6 +611,41 @@ func TestConsoleWriterConfiguration(t *testing.T) {
 		}
 	})
 
+	t.Run("PartsOrder formats structured custom fields as JSON", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		w := zerolog.ConsoleWriter{
+			Out:        buf,
+			NoColor:    true,
+			PartsOrder: []string{"route", "tags", zerolog.MessageFieldName},
+		}
+		evt := []byte(`{"route":{"cached":false,"id":9007199254740993},"tags":["a b",true,null],"message":"response"}`)
+		if _, err := w.Write(evt); err != nil {
+			t.Fatal(err)
+		}
+		want := `{"cached":false,"id":9007199254740993} ["a b",true,null] response` + "\n"
+		if got := buf.String(); got != want {
+			t.Errorf("Unexpected output %q, want: %q", got, want)
+		}
+
+		// Custom formatters still receive the decoded object and array.
+		buf.Reset()
+		w.FormatFieldValue = func(i interface{}) string {
+			switch v := i.(type) {
+			case map[string]interface{}:
+				return fmt.Sprint(v["id"])
+			case []interface{}:
+				return fmt.Sprint(v[0])
+			}
+			return "unexpected type"
+		}
+		if _, err := w.Write(evt); err != nil {
+			t.Fatal(err)
+		}
+		if got, want := buf.String(), "9007199254740993 a b response\n"; got != want {
+			t.Errorf("Unexpected output %q, want: %q", got, want)
+		}
+	})
+
 	t.Run("PartsOrder skips a missing custom field", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		w := zerolog.ConsoleWriter{
