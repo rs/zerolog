@@ -27,6 +27,37 @@ func TestAppendHex(t *testing.T) {
 	}
 }
 
+func TestAppendHexWithPrefix(t *testing.T) {
+	src := []byte{0x00, 0x0a, 0xfa, 0xff}
+	const prefix = `{"data":`
+	const want = prefix + `"000afaff"`
+	for _, capacity := range []int{len(prefix), len(want) - 1, len(want)} {
+		dst := append(make([]byte, 0, capacity), prefix...)
+		if got := string(enc.AppendHex(dst, src)); got != want {
+			t.Errorf("capacity %d: got %s, want %s", capacity, got, want)
+		}
+	}
+}
+
+func BenchmarkAppendHex(b *testing.B) {
+	src := make([]byte, 1024)
+	for _, tt := range []struct {
+		name     string
+		capacity int
+	}{
+		{"Grow", 500},
+		{"Reuse", 2*len(src) + 2},
+	} {
+		b.Run(tt.name, func(b *testing.B) {
+			dst := make([]byte, 0, tt.capacity)
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				_ = enc.AppendHex(dst, src)
+			}
+		})
+	}
+}
+
 func TestStringBytes(t *testing.T) {
 	t.Parallel()
 	// Test that encodeState.stringBytes and encodeState.string use the same encoding.

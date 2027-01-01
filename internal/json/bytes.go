@@ -1,6 +1,9 @@
 package json
 
-import "unicode/utf8"
+import (
+	"slices"
+	"unicode/utf8"
+)
 
 // AppendBytes is a mirror of appendString with []byte arg
 func (Encoder) AppendBytes(dst, s []byte) []byte {
@@ -21,6 +24,7 @@ func (Encoder) AppendBytes(dst, s []byte) []byte {
 // The operation loops though each byte and encodes it as hex using
 // the hex lookup table.
 func (Encoder) AppendHex(dst, s []byte) []byte {
+	dst = slices.Grow(dst, 2*len(s)+2) // Two digits per byte and the surrounding quotes.
 	dst = append(dst, '"')
 	for _, v := range s {
 		dst = append(dst, hexCharacters[v>>4], hexCharacters[v&0x0f])
