@@ -21,8 +21,7 @@ var (
 	rootPkg                string
 )
 
-// parse input flags and args
-func init() {
+func parseFlags() {
 	flag.Var(&recursivelyIgnoredPkgs, "ignorePkgRecursively", "ignore the specified package and all subpackages recursively")
 	flag.Var(&ignoredPkgs, "ignorePkg", "ignore the specified package")
 	flag.Var(&ignoredFiles, "ignoreFile", "ignore the specified file by its path and/or go path (package/file.go)")
@@ -40,6 +39,8 @@ func init() {
 }
 
 func main() {
+	parseFlags()
+
 	// load the package and all its dependencies
 	conf := loader.Config{}
 	conf.Import(rootPkg)
@@ -121,6 +122,21 @@ func getSelectionsWithReceiverType(p *loader.Program, targetType types.Type) map
 	return selections
 }
 
+func matchesRecursiveIgnore(path, ignored string) bool {
+	if path == ignored || strings.HasSuffix(path, "/"+ignored) {
+		return true
+	}
+
+	// For descendants, the innermost vendor directory starts a new import path.
+	const vendor = "/vendor/"
+	if i := strings.LastIndex(path, vendor); i >= 0 {
+		path = path[i+len(vendor):]
+	} else {
+		path = strings.TrimPrefix(path, "vendor/")
+	}
+	return strings.HasPrefix(path, ignored+"/")
+}
+
 func hasBadFinisher(p *loader.Program, s selection) bool {
 	pkgPath := strings.TrimPrefix(s.pkg.Path(), rootPkg+"/vendor/")
 	absoluteFilePath := strings.TrimPrefix(p.Fset.File(s.Pos()).Name(), rootPkg+"/vendor/")
@@ -133,7 +149,7 @@ func hasBadFinisher(p *loader.Program, s selection) bool {
 	}
 
 	for _, ignoredPkg := range recursivelyIgnoredPkgs {
-		if strings.HasPrefix(pkgPath, ignoredPkg) {
+		if matchesRecursiveIgnore(s.pkg.Path(), ignoredPkg) {
 			return false
 		}
 	}
