@@ -183,8 +183,7 @@ func ParseLevel(levelStr string) (Level, error) {
 		return DebugLevel, nil
 	case strings.EqualFold(levelStr, LevelFieldMarshalFunc(InfoLevel)):
 		return InfoLevel, nil
-	case strings.EqualFold(levelStr, LevelFieldMarshalFunc(WarnLevel)),
-		strings.EqualFold(levelStr, "warning"):
+	case strings.EqualFold(levelStr, LevelFieldMarshalFunc(WarnLevel)):
 		return WarnLevel, nil
 	case strings.EqualFold(levelStr, LevelFieldMarshalFunc(ErrorLevel)):
 		return ErrorLevel, nil
@@ -196,6 +195,8 @@ func ParseLevel(levelStr string) (Level, error) {
 		return Disabled, nil
 	case strings.EqualFold(levelStr, LevelFieldMarshalFunc(NoLevel)):
 		return NoLevel, nil
+	case strings.EqualFold(levelStr, "warning"):
+		return WarnLevel, nil
 	}
 	i, err := strconv.Atoi(levelStr)
 	if err != nil {

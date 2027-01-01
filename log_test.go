@@ -1573,6 +1573,26 @@ func TestParseLevelWarningAlias(t *testing.T) {
 	}
 }
 
+func TestParseLevelWarningAliasPreservesConfiguredNames(t *testing.T) {
+	original := LevelFieldMarshalFunc
+	defer func() { LevelFieldMarshalFunc = original }()
+
+	for _, want := range []Level{TraceLevel, DebugLevel, InfoLevel, WarnLevel, ErrorLevel, FatalLevel, PanicLevel, Disabled, NoLevel} {
+		LevelFieldMarshalFunc = func(l Level) string {
+			if l == want {
+				return "warning"
+			}
+			return original(l)
+		}
+		for _, input := range []string{"warning", "WARNING"} {
+			got, err := ParseLevel(input)
+			if err != nil || got != want {
+				t.Errorf("ParseLevel(%q) = %v, %v; want %v", input, got, err, want)
+			}
+		}
+	}
+}
+
 func TestParseLevelOutOfBounds(t *testing.T) {
 	l, err := ParseLevel("128")
 	if err == nil || l != NoLevel {
