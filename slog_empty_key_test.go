@@ -1,16 +1,14 @@
-package zerolog_test
+package zerolog
 
 import (
 	"bytes"
 	"log/slog"
 	"testing"
-
-	"github.com/rs/zerolog"
 )
 
 func TestSlogHandler_KeepsEmptyKeyAttr(t *testing.T) {
 	var buf bytes.Buffer
-	logger := slog.New(zerolog.NewSlogHandler(zerolog.New(&buf)))
+	logger := slog.New(NewSlogHandler(New(&buf)))
 
 	logger.Info("msg", "", "v")
 
@@ -22,7 +20,7 @@ func TestSlogHandler_KeepsEmptyKeyAttr(t *testing.T) {
 
 func TestSlogHandler_DropsOnlyZeroAttr(t *testing.T) {
 	var buf bytes.Buffer
-	logger := slog.New(zerolog.NewSlogHandler(zerolog.New(&buf)))
+	logger := slog.New(NewSlogHandler(New(&buf)))
 
 	logger.Info("msg", slog.Attr{})
 
@@ -34,27 +32,35 @@ func TestSlogHandler_DropsOnlyZeroAttr(t *testing.T) {
 
 func TestSlogHandler_EmptyKeyAttrInsideGroupKeepsBoundary(t *testing.T) {
 	var buf bytes.Buffer
-	logger := slog.New(zerolog.NewSlogHandler(zerolog.New(&buf))).WithGroup("g")
+	logger := slog.New(NewSlogHandler(New(&buf))).WithGroup("g")
 
 	logger.Info("msg", "", "v")
 
 	m := decodeJSON(t, &buf)
-	if m["g."] != "v" {
-		t.Errorf("empty-key attr inside group = %v, want g. = v (the group boundary must survive)", m["g."])
+	gObj, ok := m["g"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected group g to be an object, got %T (%v)", m["g"], m["g"])
 	}
-	if _, ok := m["g"]; ok {
-		t.Errorf("empty-key attr must not collapse onto the group name, got %v", m["g"])
+	if gObj[""] != "v" {
+		t.Errorf("empty-key attr inside group = %v, want g[\"\"] = v (the group boundary must survive)", gObj[""])
 	}
 }
 
 func TestSlogHandler_InlineGroupDoesNotGainALevel(t *testing.T) {
 	var buf bytes.Buffer
-	logger := slog.New(zerolog.NewSlogHandler(zerolog.New(&buf))).WithGroup("g")
+	logger := slog.New(NewSlogHandler(New(&buf))).WithGroup("g")
 
 	logger.Info("msg", slog.Group("", slog.String("k", "v")))
 
 	m := decodeJSON(t, &buf)
-	if m["g.k"] != "v" {
-		t.Errorf("inline group field = %v, want g.k = v", m["g.k"])
+	gObj, ok := m["g"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected group g to be an object, got %T (%v)", m["g"], m["g"])
+	}
+	if gObj["k"] != "v" {
+		t.Errorf("inline group field = %v, want g.k = v", gObj["k"])
+	}
+	if _, ok := gObj[""]; ok {
+		t.Errorf("inline group must not gain an empty-key level, got %v", gObj[""])
 	}
 }
