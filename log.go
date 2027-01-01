@@ -506,8 +506,10 @@ func (l *Logger) newEvent(level Level, done func(string)) *Event {
 	return e
 }
 
+var discardLevelWriter LevelWriter = LevelWriterAdapter{io.Discard}
+
 func (l *Logger) scratchEvent() *Event {
-	return newEvent(LevelWriterAdapter{io.Discard}, DebugLevel, l.stack, l.ctx, l.hooks)
+	return newEvent(discardLevelWriter, DebugLevel, l.stack, l.ctx, l.hooks)
 }
 
 // disabled returns true if the logger is a disabled or nop logger.
