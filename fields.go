@@ -3,7 +3,6 @@ package zerolog
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"net"
 	"reflect"
 	"sort"
@@ -49,7 +48,7 @@ func appendObject(dst []byte, obj LogObjectMarshaler, stack bool, ctx context.Co
 	if obj == nil {
 		return enc.AppendNil(dst)
 	}
-	e := newEvent(LevelWriterAdapter{io.Discard}, DebugLevel, stack, ctx, hooks)
+	e := newEvent(nil, DebugLevel, stack, ctx, hooks)
 	e.buf = e.buf[:0] // discard the beginning marker added by newEvent
 	e.appendObject(obj)
 	dst = append(dst, e.buf...)

@@ -1,7 +1,9 @@
 package zerolog
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"net"
 	"testing"
 	"time"
@@ -77,5 +79,57 @@ func TestArrayTypedNilErrors(t *testing.T) {
 		if got := decodeObjectToStr(a.write(nil)); got != want {
 			t.Errorf("%s: got %s, want %s", name, got, want)
 		}
+	}
+}
+
+type inspectObjectMarshaler struct {
+	fn func(e *Event)
+}
+
+func (m inspectObjectMarshaler) MarshalZerologObject(e *Event) {
+	m.fn(e)
+}
+
+func TestArray_ObjectPreservesEventState(t *testing.T) {
+	type ctxKey struct{}
+	ctx := context.WithValue(context.Background(), ctxKey{}, "value")
+	hook := HookFunc(func(*Event, Level, string) {})
+	logger := New(io.Discard).With().Logger()
+
+	var (
+		gotWriterNil bool
+		gotLevel     Level
+		gotStack     bool
+		gotCtxVal    interface{}
+		gotHooksLen  int
+	)
+	e := logger.Info().Stack().Ctx(ctx)
+	e.ch = []Hook{hook}
+	arr := e.CreateArray().Object(inspectObjectMarshaler{
+		fn: func(objEvent *Event) {
+			gotWriterNil = objEvent.w == nil
+			gotLevel = objEvent.level
+			gotStack = objEvent.stack
+			gotCtxVal = objEvent.GetCtx().Value(ctxKey{})
+			gotHooksLen = len(objEvent.ch)
+			objEvent.Str("k", "v")
+		},
+	})
+	e.Array("objects", arr).Msg("test")
+
+	if !gotWriterNil {
+		t.Error("expected temporary object event writer to be nil")
+	}
+	if gotLevel != DebugLevel {
+		t.Errorf("level = %v, want %v", gotLevel, DebugLevel)
+	}
+	if !gotStack {
+		t.Error("expected stack flag to be preserved")
+	}
+	if gotCtxVal != "value" {
+		t.Errorf("ctx value = %v, want %q", gotCtxVal, "value")
+	}
+	if gotHooksLen != 1 {
+		t.Errorf("hooks len = %d, want 1", gotHooksLen)
 	}
 }
