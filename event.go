@@ -231,6 +231,12 @@ func (e *Event) Array(key string, arr LogArrayMarshaler) *Event {
 		return e
 	}
 	e.buf = enc.AppendKey(e.buf, key)
+	if arr == nil || arr == (*Array)(nil) {
+		e.buf = enc.AppendNil(e.buf)
+
+		return e
+	}
+
 	var a *Array
 	if aa, ok := arr.(*Array); ok {
 		a = aa
@@ -471,7 +477,9 @@ func (e *Event) Err(err error) *Event {
 		case LogObjectMarshaler:
 			e = e.Object(ErrorStackFieldName, m)
 		case error:
-			e = e.Str(ErrorStackFieldName, m.Error())
+			if !isNilValue(m) {
+				e = e.Str(ErrorStackFieldName, m.Error())
+			}
 		case string:
 			e = e.Str(ErrorStackFieldName, m)
 		default:

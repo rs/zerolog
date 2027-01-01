@@ -231,6 +231,86 @@ func TestWithReset(t *testing.T) {
 	}
 }
 
+func TestNilMarshalers(t *testing.T) {
+	obj := fixtureObj{"a", "z", 1}
+	tests := []struct {
+		name string
+		log  func(l Logger)
+		want string
+	}{
+		{
+			"Event.Objects",
+			func(l Logger) { l.Log().Objects("k", []LogObjectMarshaler{obj, nil, obj}).Msg("") },
+			`{"k":[{"Pub":"a","Tag":"z","priv":1},null,{"Pub":"a","Tag":"z","priv":1}]}` + "\n",
+		},
+		{
+			"Event.ObjectsV",
+			func(l Logger) { l.Log().ObjectsV("k", nil, nil).Msg("") },
+			`{"k":[null,null]}` + "\n",
+		},
+		{
+			"Event.Array",
+			func(l Logger) { l.Log().Array("k", nil).Msg("") },
+			`{"k":null}` + "\n",
+		},
+		{
+			"Event.Array typed nil",
+			func(l Logger) {
+				var a *Array
+				l.Log().Array("k", a).Msg("")
+			},
+			`{"k":null}` + "\n",
+		},
+		{
+			"Array.Object",
+			func(l Logger) { l.Log().Array("k", Arr().Object(nil).Str("s")).Msg("") },
+			`{"k":[null,"s"]}` + "\n",
+		},
+		{
+			"Context.Objects",
+			func(l Logger) {
+				c := l.With().Objects("k", []LogObjectMarshaler{nil}).Logger()
+				c.Log().Msg("")
+			},
+			`{"k":[null]}` + "\n",
+		},
+		{
+			"Context.ObjectsV",
+			func(l Logger) {
+				c := l.With().ObjectsV("k", nil).Logger()
+				c.Log().Msg("")
+			},
+			`{"k":[null]}` + "\n",
+		},
+		{
+			"Context.Array",
+			func(l Logger) {
+				c := l.With().Array("k", nil).Logger()
+				c.Log().Msg("")
+			},
+			`{"k":null}` + "\n",
+		},
+		{
+			"Context.Array typed nil",
+			func(l Logger) {
+				var a *Array
+				c := l.With().Array("k", a).Logger()
+				c.Log().Msg("")
+			},
+			`{"k":null}` + "\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := &bytes.Buffer{}
+			tt.log(New(out))
+			if got := decodeIfBinaryToString(out.Bytes()); got != tt.want {
+				t.Errorf("invalid log output:\ngot:  %v\nwant: %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestFieldsMap(t *testing.T) {
 	out := &bytes.Buffer{}
 	log := New(out)
@@ -331,6 +411,32 @@ func TestFieldsErr(t *testing.T) {
 		t.Errorf("invalid log output:\ngot:  %v\nwant: %v", got, want)
 	}
 }
+
+func TestFieldsTypedNilErrors(t *testing.T) {
+	var nilErr *net.OpError
+	fields := map[string]interface{}{
+		"error":  nilErr,
+		"errors": []error{nilErr, errors.New("middle"), nilErr},
+		"tail":   "value",
+	}
+	want := `{"error":null,"errors":[null,"middle",null],"tail":"value"}` + "\n"
+	for _, contextual := range []bool{false, true} {
+		t.Run(fmt.Sprintf("context=%t", contextual), func(t *testing.T) {
+			var out bytes.Buffer
+			logger := New(&out)
+			if contextual {
+				logger = logger.With().Fields(fields).Logger()
+				logger.Log().Msg("")
+			} else {
+				logger.Log().Fields(fields).Msg("")
+			}
+			if got := decodeIfBinaryToString(out.Bytes()); got != want {
+				t.Errorf("invalid log output:\ngot:  %s\nwant: %s", got, want)
+			}
+		})
+	}
+}
+
 func TestFieldsErrs(t *testing.T) {
 	var err error = nil
 	out := &bytes.Buffer{}

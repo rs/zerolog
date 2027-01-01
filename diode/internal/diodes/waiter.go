@@ -68,6 +68,9 @@ func (w *Waiter) Next() GenericDataType {
 		data, ok := w.Diode.TryNext()
 		if !ok {
 			if w.isDone() {
+				if data, ok := w.Diode.TryNext(); ok {
+					return data
+				}
 				return nil
 			}
 

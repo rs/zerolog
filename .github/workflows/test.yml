@@ -1,7 +1,12 @@
 on: [push, pull_request]
 name: Test
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
+    permissions:
+      contents: read
     strategy:
       matrix:
         go-version: [1.23.x, 1.24.x]
@@ -24,6 +29,11 @@ jobs:
       run: go test -race -bench . -benchmem ./...
     - name: Test CBOR
       run: go test -tags binary_log -race ./...
+    - name: Test 32-bit
+      if: runner.os == 'Linux'
+      run: |
+        GOARCH=386 go test ./...
+        GOARCH=386 go test -tags binary_log ./...
   coverage:
     runs-on: ubuntu-latest
     steps:

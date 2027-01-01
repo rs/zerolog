@@ -10,6 +10,20 @@ type myError struct{}
 
 func (e *myError) Error() string { return "test" }
 
+func TestContext_StringerNil(t *testing.T) {
+	var got, want bytes.Buffer
+	withContext := New(&got).With().Stringer("id", nil).Logger()
+	withContext.Log().Send()
+
+	log := New(&want)
+	log.Log().Stringer("id", nil).Send()
+
+	// Decoding to JSON would hide the difference between CBOR null and embedded JSON.
+	if !bytes.Equal(got.Bytes(), want.Bytes()) {
+		t.Errorf("Context.Stringer(nil) = % x, want % x", got.Bytes(), want.Bytes())
+	}
+}
+
 func TestContext_ErrWithStackMarshaler(t *testing.T) {
 	// Save original
 	original := ErrorStackMarshaler
@@ -70,7 +84,10 @@ func TestContext_ErrWithNilStackMarshaler(t *testing.T) {
 	log.Info().Msg("test message")
 
 	got := decodeIfBinaryToString(buf.Bytes())
-	want := `{"level":"info","message":"test message"}` + "\n" // No stack or error field because stack marshaler returned nil
+	// When ErrorStackMarshaler returns nil (no stack trace available for this
+	// error), Err() must still log the error value via AnErr. Without a stack
+	// field, the output is the same as if Stack() had not been called.
+	want := `{"level":"info","error":"test error","message":"test message"}` + "\n"
 	if got != want {
 		t.Errorf("Context.Err() with nil stack marshaler = %q, want %q", got, want)
 	}

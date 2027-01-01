@@ -11,9 +11,13 @@ import (
 )
 
 func isNilValue(e error) bool {
-	switch reflect.TypeOf(e).Kind() {
-	case reflect.Ptr:
-		return reflect.ValueOf(e).IsNil()
+	if e == nil {
+		return true
+	}
+	v := reflect.ValueOf(e)
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return v.IsNil()
 	default:
 		return false
 	}
@@ -42,6 +46,9 @@ func appendFields(dst []byte, fields interface{}, stack bool, ctx context.Contex
 }
 
 func appendObject(dst []byte, obj LogObjectMarshaler, stack bool, ctx context.Context, hooks []Hook) []byte {
+	if obj == nil {
+		return enc.AppendNil(dst)
+	}
 	e := newEvent(LevelWriterAdapter{io.Discard}, DebugLevel, stack, ctx, hooks)
 	e.buf = e.buf[:0] // discard the beginning marker added by newEvent
 	e.appendObject(obj)
@@ -70,7 +77,9 @@ func appendFieldList(dst []byte, kvList []interface{}, stack bool, ctx context.C
 			case LogObjectMarshaler:
 				dst = appendObject(dst, m, stack, ctx, hooks)
 			case error:
-				if !isNilValue(m) {
+				if isNilValue(m) {
+					dst = enc.AppendNil(dst)
+				} else {
 					dst = enc.AppendString(dst, m.Error())
 				}
 			case string:
@@ -87,8 +96,10 @@ func appendFieldList(dst []byte, kvList []interface{}, stack bool, ctx context.C
 					dst = enc.AppendKey(dst, ErrorStackFieldName)
 					dst = appendObject(dst, m, stack, ctx, hooks)
 				case error:
-					dst = enc.AppendKey(dst, ErrorStackFieldName)
-					dst = enc.AppendString(dst, m.Error())
+					if !isNilValue(m) {
+						dst = enc.AppendKey(dst, ErrorStackFieldName)
+						dst = enc.AppendString(dst, m.Error())
+					}
 				case string:
 					dst = enc.AppendKey(dst, ErrorStackFieldName)
 					dst = enc.AppendString(dst, m)
@@ -106,7 +117,9 @@ func appendFieldList(dst []byte, kvList []interface{}, stack bool, ctx context.C
 				case LogObjectMarshaler:
 					dst = appendObject(dst, m, stack, ctx, hooks)
 				case error:
-					if !isNilValue(m) {
+					if isNilValue(m) {
+						dst = enc.AppendNil(dst)
+					} else {
 						dst = enc.AppendString(dst, m.Error())
 					}
 				case string:

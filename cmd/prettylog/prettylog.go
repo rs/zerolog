@@ -13,7 +13,10 @@ import (
 )
 
 func isInputFromPipe() bool {
-	fileInfo, _ := os.Stdin.Stat()
+	fileInfo, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
 	return fileInfo.Mode()&os.ModeCharDevice == 0
 }
 
@@ -56,21 +59,26 @@ func main() {
 	writer := zerolog.NewConsoleWriter()
 	writer.TimeFormat = timeFormat
 
-	if isInputFromPipe() {
-		_ = processInput(os.Stdin, writer)
-	} else if flag.NArg() >= 1 {
+	if flag.NArg() >= 1 {
 		for _, filename := range flag.Args() {
 			// Scan each line from filename and write it into writer
 			reader, err := os.Open(filename)
 			if err != nil {
-				fmt.Printf("%s open: %v", filename, err)
+				fmt.Printf("%s open: %v\n", filename, err)
 				os.Exit(1)
 			}
 
-			if err := processInput(reader, writer); err != nil {
-				fmt.Printf("%s scan: %v", filename, err)
+			err = processInput(reader, writer)
+			_ = reader.Close()
+			if err != nil {
+				fmt.Printf("%s scan: %v\n", filename, err)
 				os.Exit(1)
 			}
+		}
+	} else if isInputFromPipe() {
+		if err := processInput(os.Stdin, writer); err != nil {
+			fmt.Printf("stdin scan: %v\n", err)
+			os.Exit(1)
 		}
 	} else {
 		fmt.Println("Usage:")

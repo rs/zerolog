@@ -8,10 +8,52 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"testing"
 
 	stdlog "log"
 	"time"
 )
+
+func TestContext_StringerNilMarshalFunc(t *testing.T) {
+	original := InterfaceMarshalFunc
+	defer func() { InterfaceMarshalFunc = original }()
+
+	for _, tt := range []struct {
+		name string
+		json string
+		err  error
+		want []byte
+	}{
+		{"null", "null", nil, []byte{0xf6}},
+		{"padded null", " null ", nil, appendJSON(nil, []byte(" null "))},
+		{"quoted null", `"null"`, nil, appendJSON(nil, []byte(`"null"`))},
+		{"custom object", `{"missing":true}`, nil, appendJSON(nil, []byte(`{"missing":true}`))},
+		{"error", "null", errors.New("failed"), enc.AppendString(nil, "marshaling error: failed")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			calls := 0
+			InterfaceMarshalFunc = func(v interface{}) ([]byte, error) {
+				calls++
+				if v != nil {
+					t.Errorf("marshaler got %v, want nil", v)
+				}
+				return []byte(tt.json), tt.err
+			}
+
+			var got bytes.Buffer
+			log := New(&got).With().Stringer("id", nil).Logger()
+			log.Log().Send()
+			if calls != 1 {
+				t.Errorf("marshaler called %d times, want 1", calls)
+			}
+			want := enc.AppendKey(enc.AppendBeginMarker(nil), "id")
+			want = enc.AppendEndMarker(append(want, tt.want...))
+			if !bytes.Equal(got.Bytes(), want) {
+				t.Errorf("Context.Stringer(nil) = % x, want % x", got.Bytes(), want)
+			}
+		})
+	}
+}
 
 func ExampleLogger_With() {
 	dst := bytes.Buffer{}

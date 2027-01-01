@@ -595,6 +595,91 @@ func TestConsoleWriterConfiguration(t *testing.T) {
 		}
 	})
 
+	t.Run("PartsOrder formats boolean custom fields", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		w := zerolog.ConsoleWriter{
+			Out:        buf,
+			NoColor:    true,
+			PartsOrder: []string{"cached", "retry", zerolog.MessageFieldName},
+		}
+
+		log := zerolog.New(w)
+		log.Info().Bool("cached", true).Bool("retry", false).Msg("response")
+
+		if got, want := buf.String(), "true false response\n"; got != want {
+			t.Errorf("Unexpected output %q, want: %q", got, want)
+		}
+	})
+
+	t.Run("PartsOrder skips a missing custom field", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		w := zerolog.ConsoleWriter{
+			Out:        buf,
+			NoColor:    true,
+			PartsOrder: []string{zerolog.LevelFieldName, "request_id", zerolog.MessageFieldName},
+		}
+
+		evt := `{"level": "info", "message": "Foobar"}`
+		_, err := w.Write([]byte(evt))
+		if err != nil {
+			t.Errorf("Unexpected error when writing output: %s", err)
+		}
+
+		expectedOutput := "INF Foobar\n"
+		actualOutput := buf.String()
+		if actualOutput != expectedOutput {
+			t.Errorf("Unexpected output %q, want: %q", actualOutput, expectedOutput)
+		}
+	})
+
+	t.Run("PartsOrder passes a missing custom field to a custom formatter", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		w := zerolog.ConsoleWriter{
+			Out:        buf,
+			NoColor:    true,
+			PartsOrder: []string{zerolog.LevelFieldName, "request_id", zerolog.MessageFieldName},
+			FormatFieldValue: func(i interface{}) string {
+				if i == nil {
+					return "-"
+				}
+				return fmt.Sprintf("%s", i)
+			},
+		}
+
+		evt := `{"level": "info", "message": "Foobar"}`
+		_, err := w.Write([]byte(evt))
+		if err != nil {
+			t.Errorf("Unexpected error when writing output: %s", err)
+		}
+
+		expectedOutput := "INF - Foobar\n"
+		actualOutput := buf.String()
+		if actualOutput != expectedOutput {
+			t.Errorf("Unexpected output %q, want: %q", actualOutput, expectedOutput)
+		}
+	})
+
+	t.Run("PartsOrder keeps a custom field that is present as null", func(t *testing.T) {
+		buf := &bytes.Buffer{}
+		w := zerolog.ConsoleWriter{
+			Out:        buf,
+			NoColor:    true,
+			PartsOrder: []string{zerolog.LevelFieldName, "request_id", zerolog.MessageFieldName},
+		}
+
+		evt := `{"level": "info", "request_id": null, "message": "Foobar"}`
+		_, err := w.Write([]byte(evt))
+		if err != nil {
+			t.Errorf("Unexpected error when writing output: %s", err)
+		}
+
+		expectedOutput := "INF %!s(<nil>) Foobar\n"
+		actualOutput := buf.String()
+		if actualOutput != expectedOutput {
+			t.Errorf("Unexpected output %q, want: %q", actualOutput, expectedOutput)
+		}
+	})
+
 	t.Run("PartsExclude suppresses custom fields from trailing writeFields", func(t *testing.T) {
 		buf := &bytes.Buffer{}
 		w := zerolog.ConsoleWriter{

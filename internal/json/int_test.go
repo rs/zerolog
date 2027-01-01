@@ -271,8 +271,11 @@ func TestAppendUints64(t *testing.T) {
 
 func TestAppendInt(t *testing.T) {
 	for _, tc := range internal.IntegerTestCases {
+		if int64(int(tc.Val)) != tc.Val {
+			continue // does not fit in int on 32-bit platforms
+		}
 		want := []byte(fmt.Sprintf("%d", tc.Val))
-		got := enc.AppendInt([]byte{}, tc.Val)
+		got := enc.AppendInt([]byte{}, int(tc.Val))
 		if !bytes.Equal(got, want) {
 			t.Errorf("AppendInt(0x%x)\ngot:  %s\nwant: %s",
 				tc.Val,
@@ -283,8 +286,11 @@ func TestAppendInt(t *testing.T) {
 }
 func TestAppendUint(t *testing.T) {
 	for _, tc := range internal.UnsignedIntegerTestCases {
+		if uint64(uint(tc.Val)) != tc.Val {
+			continue // does not fit in uint on 32-bit platforms
+		}
 		want := []byte(fmt.Sprintf("%d", tc.Val))
-		got := enc.AppendUint([]byte{}, tc.Val)
+		got := enc.AppendUint([]byte{}, uint(tc.Val))
 		if !bytes.Equal(got, want) {
 			t.Errorf("AppendUint(0x%x)\ngot:  %s\nwant: %s",
 				tc.Val,
@@ -317,6 +323,9 @@ func TestAppendInts(t *testing.T) {
 
 	array := make([]int, 0)
 	for _, tc := range internal.IntegerTestCases {
+		if int64(int(tc.Val)) != tc.Val {
+			continue // does not fit in int on 32-bit platforms
+		}
 		array = append(array, int(tc.Val))
 	}
 
@@ -347,6 +356,9 @@ func TestAppendUints(t *testing.T) {
 
 	array := make([]uint, 0)
 	for _, tc := range internal.UnsignedIntegerTestCases {
+		if uint64(uint(tc.Val)) != tc.Val {
+			continue // does not fit in uint on 32-bit platforms
+		}
 		array = append(array, uint(tc.Val))
 	}
 
