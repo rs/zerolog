@@ -307,6 +307,9 @@ func (l *Logger) UpdateContext(update func(c Context) Context) {
 	}
 	c := update(Context{*l})
 	l.context = c.l.context
+	l.hooks = c.l.hooks
+	l.stack = c.l.stack
+	l.ctx = c.l.ctx
 }
 
 // Level creates a child logger with the minimum accepted level set to level.
