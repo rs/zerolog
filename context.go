@@ -132,14 +132,22 @@ func (c Context) StrsV(key string, vals ...string) Context {
 	return c.Strs(key, vals)
 }
 
-// Stringer adds the field key with val.String() (or null if val is nil) to the logger context.
+// Stringer adds the field key with val.String() to the logger context.
+// For a nil Stringer, InterfaceMarshalFunc receives nil. In binary logs,
+// the exact JSON literal null becomes a native CBOR null. Other successful
+// results remain embedded JSON.
 func (c Context) Stringer(key string, val fmt.Stringer) Context {
 	if val != nil {
-		c.l.context = enc.AppendString(enc.AppendKey(c.l.context, key), val.String())
-		return c
+		return c.Str(key, val.String())
 	}
-
-	c.l.context = enc.AppendInterface(enc.AppendKey(c.l.context, key), nil)
+	b, err := InterfaceMarshalFunc(nil)
+	if err != nil {
+		return c.Str(key, fmt.Sprintf("marshaling error: %v", err))
+	}
+	if string(b) != "null" {
+		return c.RawJSON(key, b)
+	}
+	c.l.context = enc.AppendNil(enc.AppendKey(c.l.context, key))
 	return c
 }
 

@@ -10,6 +10,20 @@ type myError struct{}
 
 func (e *myError) Error() string { return "test" }
 
+func TestContext_StringerNil(t *testing.T) {
+	var got, want bytes.Buffer
+	withContext := New(&got).With().Stringer("id", nil).Logger()
+	withContext.Log().Send()
+
+	log := New(&want)
+	log.Log().Stringer("id", nil).Send()
+
+	// Decoding to JSON would hide the difference between CBOR null and embedded JSON.
+	if !bytes.Equal(got.Bytes(), want.Bytes()) {
+		t.Errorf("Context.Stringer(nil) = % x, want % x", got.Bytes(), want.Bytes())
+	}
+}
+
 func TestContext_ErrWithStackMarshaler(t *testing.T) {
 	// Save original
 	original := ErrorStackMarshaler
