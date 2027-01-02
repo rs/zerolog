@@ -787,3 +787,19 @@ func BenchmarkConsoleWriter(b *testing.B) {
 		w.Write(msg)
 	}
 }
+
+func TestConsoleUnixTimeFormats(t *testing.T) {
+	old := zerolog.TimeFieldFormat
+	defer func() { zerolog.TimeFieldFormat = old }()
+	for _, f := range []string{time.RFC3339, time.RFC1123, zerolog.TimeFormatUnix, zerolog.TimeFormatUnixMs, zerolog.TimeFormatUnixMicro, zerolog.TimeFormatUnixNano} {
+		for _, ts := range []time.Time{time.Unix(1700000000, 0), time.Unix(1700000000, 500000000)} {
+			zerolog.TimeFieldFormat = f
+			var out bytes.Buffer
+			log := zerolog.New(zerolog.ConsoleWriter{Out: &out, NoColor: true, TimeFormat: "2006/01/02 15:04:05", TimeLocation: time.UTC})
+			log.Info().Time(zerolog.TimestampFieldName, ts.UTC()).Msg("hi")
+			if got, want := out.String(), "2023/11/14 22:13:20 INF hi\n"; got != want {
+				t.Errorf("format %q: got %q, want %q", f, got, want)
+			}
+		}
+	}
+}

@@ -8,6 +8,8 @@ import (
 	"github.com/rs/zerolog/internal/cbor"
 )
 
+const binaryLog = true
+
 var (
 	_ encoder = (*cbor.Encoder)(nil)
 
