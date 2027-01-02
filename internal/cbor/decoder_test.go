@@ -193,6 +193,22 @@ func TestDecodeFloat(t *testing.T) {
 	}
 }
 
+// Close to the epoch a float64 timestamp still has sub-nanosecond precision.
+// A round trip should preserve the exact nanosecond on either side of zero.
+func TestDecodeTimestampFractionalSeconds(t *testing.T) {
+	for _, d := range []time.Duration{1200 * time.Millisecond, -1200 * time.Millisecond} {
+		ts := time.Unix(0, int64(d)).UTC()
+		buf := enc.AppendTime(nil, ts, "")
+		var got time.Time
+		if err := got.UnmarshalJSON(decodeTagData(getReader(string(buf)))); err != nil {
+			t.Fatal(err)
+		}
+		if !got.Equal(ts) {
+			t.Errorf("decoded %s, want %s", got, ts)
+		}
+	}
+}
+
 func TestDecodeTimestamp(t *testing.T) {
 	decodeTimeZone, _ = time.LoadLocation("UTC")
 	for _, tc := range internal.TimeIntegerTestcases {
