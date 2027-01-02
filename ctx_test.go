@@ -40,6 +40,21 @@ func TestCtx(t *testing.T) {
 	}
 }
 
+func TestWithContextIsolatesUpdates(t *testing.T) {
+	var buf bytes.Buffer
+	base := New(&buf).With().Str("app", "test").Logger()
+	first := base.WithContext(context.Background())
+	second := base.WithContext(context.Background())
+
+	Ctx(first).UpdateContext(func(c Context) Context { return c.Str("id", "one") })
+	Ctx(second).UpdateContext(func(c Context) Context { return c.Str("id", "two") })
+
+	Ctx(first).Info().Msg("test")
+	if got, want := cbor.DecodeIfBinaryToString(buf.Bytes()), `{"level":"info","app":"test","id":"one","message":"test"}`+"\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestCtxDisabled(t *testing.T) {
 	dl := New(io.Discard).Level(Disabled)
 	ctx := dl.WithContext(context.Background())

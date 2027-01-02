@@ -2,6 +2,7 @@ package zerolog
 
 import (
 	"context"
+	"slices"
 )
 
 var disabledLogger *Logger
@@ -35,6 +36,7 @@ func (l Logger) WithContext(ctx context.Context) context.Context {
 		// Do not store disabled logger.
 		return ctx
 	}
+	l.context = slices.Clip(l.context)
 	return context.WithValue(ctx, ctxKey{}, &l)
 }
 
