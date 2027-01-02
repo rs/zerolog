@@ -10,6 +10,8 @@ import (
 	"github.com/rs/zerolog/internal/json"
 )
 
+const binaryLog = false
+
 var (
 	_ encoder = (*json.Encoder)(nil)
 

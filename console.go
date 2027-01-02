@@ -445,9 +445,15 @@ func consoleDefaultFormatTimestamp(timeFormat string, location *time.Location, n
 		t := "<nil>"
 		switch tt := i.(type) {
 		case string:
-			ts, err := time.ParseInLocation(TimeFieldFormat, tt, location)
-			if err != nil {
+			var ts time.Time
+			var err error
+			if binaryLog {
 				ts, err = time.ParseInLocation(time.RFC3339, tt, location)
+				if err != nil {
+					ts, err = time.ParseInLocation(TimeFieldFormat, tt, location)
+				}
+			} else {
+				ts, err = time.ParseInLocation(TimeFieldFormat, tt, location)
 			}
 			if err != nil {
 				t = tt
