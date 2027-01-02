@@ -1638,3 +1638,15 @@ func TestOutputPreservesGoContext(t *testing.T) {
 		t.Errorf("Logger.Output() dropped the Go context: hook saw %q, want %q", probe.saw, "abc-123")
 	}
 }
+
+func TestMACAddrEmpty(t *testing.T) {
+	for _, mac := range []net.HardwareAddr{nil, {}} {
+		var out bytes.Buffer
+		log := New(&out)
+		log.Log().MACAddr("mac", mac).Msg("connected")
+		want := `{"mac":"","message":"connected"}` + "\n"
+		if got := decodeIfBinaryToString(out.Bytes()); got != want {
+			t.Errorf("MACAddr(%#v) = %q, want %q", mac, got, want)
+		}
+	}
+}

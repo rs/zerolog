@@ -509,6 +509,9 @@ func (e Encoder) AppendIPPrefixes(dst []byte, pfxs []net.IPNet) []byte {
 
 // AppendMACAddr encodes and inserts a Hardware (MAC) address.
 func (e Encoder) AppendMACAddr(dst []byte, ha net.HardwareAddr) []byte {
+	if len(ha) == 0 {
+		return e.AppendString(dst, "")
+	}
 	dst = append(dst, majorTypeTags|additionalTypeIntUint16)
 	dst = append(dst, byte(additionalTypeTagNetworkAddr>>8))
 	dst = append(dst, byte(additionalTypeTagNetworkAddr&0xff))
