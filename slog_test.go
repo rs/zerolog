@@ -575,3 +575,43 @@ func TestSlogHandler_TimestampWithoutHook(t *testing.T) {
 		t.Error("expected timestamp field when logger has no timestamp hook")
 	}
 }
+
+func TestSlogHandler_GroupSiblings(t *testing.T) {
+	var buf bytes.Buffer
+	parent := newSlogLogger(&buf).With("service", "api").WithGroup("request")
+	first := parent.With("id", "first")
+	second := parent.With("id", "second")
+	for _, tc := range []struct {
+		logger *slog.Logger
+		id     any
+	}{{first, "first"}, {second, "second"}, {parent, nil}} {
+		buf.Reset()
+		tc.logger.Info("received")
+		got := decodeJSON(t, &buf)
+		if got["service"] != "api" || got["request.id"] != tc.id {
+			t.Errorf("want service=api and request.id=%v, got %v", tc.id, got)
+		}
+	}
+}
+
+func BenchmarkSlogHandlerWith(b *testing.B) {
+	root := newSlogLogger(&bytes.Buffer{})
+	service := root.With("service", "api", "region", "west")
+	var child *slog.Logger
+	b.Run("Single", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			child = root.With("id", "abc")
+		}
+	})
+	b.Run("Request", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			child = service.With("id", "abc", "method", "GET", "path", "/users")
+		}
+	})
+	b.Run("Group", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			child = service.WithGroup("request")
+		}
+	})
+	_ = child
+}

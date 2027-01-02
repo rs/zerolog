@@ -94,11 +94,13 @@ func (h *SlogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	if len(attrs) == 0 {
 		return h
 	}
-	h2 := h.clone()
+	h2 := *h
+	h2.attrs = make([]slogAttr, len(h.attrs), len(h.attrs)+len(attrs))
+	copy(h2.attrs, h.attrs)
 	for _, attr := range attrs {
 		h2.attrs = append(h2.attrs, slogAttr{attr: attr, prefix: h.prefix})
 	}
-	return h2
+	return &h2
 }
 
 // WithGroup returns a new Handler with the given group name. All subsequent
@@ -107,25 +109,14 @@ func (h *SlogHandler) WithGroup(name string) slog.Handler {
 	if name == "" {
 		return h
 	}
-	h2 := h.clone()
+	// WithAttrs always copies before appending, so groups can share the slice.
+	h2 := *h
 	if h2.prefix != "" {
 		h2.prefix = h2.prefix + "." + name
 	} else {
 		h2.prefix = name
 	}
-	return h2
-}
-
-func (h *SlogHandler) clone() *SlogHandler {
-	h2 := &SlogHandler{
-		logger: h.logger,
-		prefix: h.prefix,
-	}
-	if len(h.attrs) > 0 {
-		h2.attrs = make([]slogAttr, len(h.attrs))
-		copy(h2.attrs, h.attrs)
-	}
-	return h2
+	return &h2
 }
 
 // slogToZerologLevel maps slog levels to zerolog levels.
