@@ -481,8 +481,11 @@ func (l *Logger) Println(v ...interface{}) {
 func (l Logger) Write(p []byte) (n int, err error) {
 	n = len(p)
 	if n > 0 && p[n-1] == '\n' {
-		// Trim CR added by stdlog.
-		p = p[0 : n-1]
+		// Trim the trailing line ending added by line-oriented writers.
+		p = p[:n-1]
+		if len(p) > 0 && p[len(p)-1] == '\r' {
+			p = p[:len(p)-1]
+		}
 	}
 	l.Log().CallerSkipFrame(1).Msg(string(p))
 	return
