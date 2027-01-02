@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,31 @@ import (
 
 	"github.com/rs/zerolog"
 )
+
+func TestConsoleWriterIPAddr(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		ip   net.IP
+	}{
+		{"nil", nil},
+		{"invalid length", net.IP{1, 2, 3, 4, 5, 6}},
+		{"IPv4", net.IP{192, 0, 2, 1}},
+		{"IPv6", net.ParseIP("2001:db8::1")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			log := zerolog.New(zerolog.ConsoleWriter{
+				Out:        &out,
+				NoColor:    true,
+				PartsOrder: []string{zerolog.MessageFieldName},
+			})
+			log.Info().IPAddr("ip", tt.ip).Msg("request")
+			if want := "request ip=" + tt.ip.String() + "\n"; out.String() != want {
+				t.Errorf("console output = %q, want %q", out.String(), want)
+			}
+		})
+	}
+}
 
 func ExampleConsoleWriter() {
 	log := zerolog.New(zerolog.ConsoleWriter{Out: os.Stdout, NoColor: true})

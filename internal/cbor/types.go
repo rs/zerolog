@@ -449,6 +449,10 @@ func (e Encoder) AppendType(dst []byte, i interface{}) []byte {
 
 // AppendIPAddr adds a net.IP IPv4 or IPv6 address into the dst byte array.
 func (e Encoder) AppendIPAddr(dst []byte, ip net.IP) []byte {
+	// Use the same representation as the JSON encoder for absent or invalid IPs.
+	if len(ip) != net.IPv4len && len(ip) != net.IPv6len {
+		return e.AppendString(dst, ip.String())
+	}
 	dst = append(dst, majorTypeTags|additionalTypeIntUint16)
 	dst = append(dst, byte(additionalTypeTagNetworkAddr>>8))
 	dst = append(dst, byte(additionalTypeTagNetworkAddr&0xff))
