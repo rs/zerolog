@@ -73,6 +73,29 @@ func TestCtxDisabled(t *testing.T) {
 	}
 }
 
+func TestCtxDisabledWithDefaultLogger(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf)
+	previous := DefaultContextLogger
+	DefaultContextLogger = &log
+	t.Cleanup(func() { DefaultContextLogger = previous })
+
+	parent := context.Background()
+	ctx := Nop().WithContext(parent)
+	Ctx(ctx).Info().Msg("suppressed")
+	if buf.Len() != 0 {
+		t.Fatalf("disabled context emitted a log: %s", buf.Bytes())
+	}
+	if Ctx(ctx).GetLevel() != Disabled {
+		t.Error("context logger is not disabled")
+	}
+
+	Ctx(parent).Info().Msg("default")
+	if got, want := cbor.DecodeIfBinaryToString(buf.Bytes()), `{"level":"info","message":"default"}`+"\n"; got != want {
+		t.Errorf("parent default logger output = %q, want %q", got, want)
+	}
+}
+
 type logObjectMarshalerImpl struct {
 	name string
 	age  int
