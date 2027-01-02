@@ -268,6 +268,11 @@ func (a *Array) MACAddr(ha net.HardwareAddr) *Array {
 
 // Dict adds the dict Event to the array
 func (a *Array) Dict(dict *Event) *Array {
+	if dict == nil {
+		a.buf = enc.AppendNil(enc.AppendArrayDelim(a.buf))
+		return a
+	}
+
 	dict.buf = enc.AppendEndMarker(dict.buf)
 	a.buf = append(enc.AppendArrayDelim(a.buf), dict.buf...)
 	putEvent(dict)
