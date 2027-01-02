@@ -447,6 +447,9 @@ func consoleDefaultFormatTimestamp(timeFormat string, location *time.Location, n
 		case string:
 			ts, err := time.ParseInLocation(TimeFieldFormat, tt, location)
 			if err != nil {
+				ts, err = time.ParseInLocation(time.RFC3339, tt, location)
+			}
+			if err != nil {
 				t = tt
 			} else {
 				t = ts.In(location).Format(timeFormat)
