@@ -335,45 +335,29 @@ func map2Json(src *bufio.Reader, dst io.Writer) {
 	if major != majorTypeMap {
 		panic(fmt.Errorf("Major type is: %d in map2Json", major))
 	}
-	len := 0
-	unSpecifiedCount := false
-	if minor == additionalTypeInfiniteCount {
-		unSpecifiedCount = true
-	} else {
-		length := decodeIntAdditionalType(src, minor)
-		len = int(length)
+	indefinite := minor == additionalTypeInfiniteCount
+	var pairs uint64
+	if !indefinite {
+		pairs = decodeIntAdditionalType(src, minor)
 	}
 	dst.Write([]byte{'{'})
-	for i := 0; unSpecifiedCount || i < len; i++ {
-		if unSpecifiedCount {
-			pb, e := src.Peek(1)
-			if e != nil {
-				panic(e)
+	for i := uint64(0); indefinite || i < pairs; i++ {
+		if indefinite {
+			pb, err := src.Peek(1)
+			if err != nil {
+				panic(err)
 			}
 			if pb[0] == majorTypeSimpleAndFloat|additionalTypeBreak {
 				readByte(src)
 				break
 			}
 		}
-		cbor2JsonOneObject(src, dst)
-		if i%2 == 0 {
-			// Even position values are keys.
-			dst.Write([]byte{':'})
-		} else {
-			if unSpecifiedCount {
-				pb, e := src.Peek(1)
-				if e != nil {
-					panic(e)
-				}
-				if pb[0] == majorTypeSimpleAndFloat|additionalTypeBreak {
-					readByte(src)
-					break
-				}
-				dst.Write([]byte{','})
-			} else if i+1 < len {
-				dst.Write([]byte{','})
-			}
+		if i > 0 {
+			dst.Write([]byte{','})
 		}
+		cbor2JsonOneObject(src, dst)
+		dst.Write([]byte{':'})
+		cbor2JsonOneObject(src, dst)
 	}
 	dst.Write([]byte{'}'})
 }
