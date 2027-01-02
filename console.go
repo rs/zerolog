@@ -543,8 +543,17 @@ func consoleDefaultFormatFieldName(noColor bool) Formatter {
 }
 
 func consoleDefaultFormatFieldValue(i interface{}) string {
-	if b, ok := i.(bool); ok {
-		return strconv.FormatBool(b)
+	switch v := i.(type) {
+	case bool:
+		return strconv.FormatBool(v)
+	case map[string]interface{}, []interface{}:
+		// Custom parts receive decoded values. Keep the same JSON representation
+		// that writeFields uses for objects and arrays.
+		b, err := InterfaceMarshalFunc(v)
+		if err != nil {
+			return fmt.Sprintf("[error: %v]", err)
+		}
+		return string(b)
 	}
 	return fmt.Sprintf("%s", i)
 }
