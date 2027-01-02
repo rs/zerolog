@@ -106,6 +106,39 @@ func TestAppendInterface(t *testing.T) {
 	}
 }
 
+func TestAppendInterfaceFloatNaNInf(t *testing.T) {
+	oldJSONMarshalFunc := JSONMarshalFunc
+	defer func() {
+		JSONMarshalFunc = oldJSONMarshalFunc
+	}()
+	JSONMarshalFunc = func(v interface{}) ([]byte, error) {
+		return internal.InterfaceMarshalFunc(v)
+	}
+
+	tests := []struct {
+		name  string
+		value interface{}
+		want  []byte
+	}{
+		{"float64 NaN", math.NaN(), enc.AppendFloat64(nil, math.NaN(), -1)},
+		{"float64 +Inf", math.Inf(1), enc.AppendFloat64(nil, math.Inf(1), -1)},
+		{"float64 -Inf", math.Inf(-1), enc.AppendFloat64(nil, math.Inf(-1), -1)},
+		{"float32 NaN", float32(math.NaN()), enc.AppendFloat32(nil, float32(math.NaN()), -1)},
+		{"float32 +Inf", float32(math.Inf(1)), enc.AppendFloat32(nil, float32(math.Inf(1)), -1)},
+		{"float32 -Inf", float32(math.Inf(-1)), enc.AppendFloat32(nil, float32(math.Inf(-1)), -1)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := enc.AppendInterface([]byte{}, tt.value)
+			if !bytes.Equal(got, tt.want) {
+				t.Errorf("AppendInterface\ngot:  0x%s\nwant: 0x%s",
+					hex.EncodeToString(got),
+					hex.EncodeToString(tt.want))
+			}
+		})
+	}
+}
+
 func TestAppendType(t *testing.T) {
 	s := enc.AppendType([]byte{}, "")
 	got := string(s)
