@@ -338,18 +338,19 @@ func (w *TriggerLevelWriter) Close() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
-	if w.buf == nil {
-		return nil
+	if w.buf != nil {
+		// We return the buffer only if it has not grown above the limit.
+		// This prevents accumulation of large buffers in the pool just
+		// because occasionally a large buffer might be needed.
+		if w.buf.Cap() <= TriggerLevelWriterBufferReuseLimit {
+			w.buf.Reset()
+			triggerWriterPool.Put(w.buf)
+		}
+		w.buf = nil
 	}
 
-	// We return the buffer only if it has not grown above the limit.
-	// This prevents accumulation of large buffers in the pool just
-	// because occasionally a large buffer might be needed.
-	if w.buf.Cap() <= TriggerLevelWriterBufferReuseLimit {
-		w.buf.Reset()
-		triggerWriterPool.Put(w.buf)
+	if closer, ok := w.Writer.(io.Closer); ok {
+		return closer.Close()
 	}
-	w.buf = nil
-
 	return nil
 }
