@@ -141,6 +141,9 @@ func appendStringComplex(dst []byte, s string, i int) []byte {
 		}
 		i++
 		start = i
+		for i < len(s) && noEscapeTable[s[i]] {
+			i++
+		}
 	}
 	if start < len(s) {
 		dst = append(dst, s[start:]...)

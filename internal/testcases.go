@@ -297,6 +297,14 @@ var EncodeStringTests = []struct {
 	{"foo\"bar\"baz", `"foo\"bar\"baz"`},
 	{"\x1ffoo\x1fbar\x1fbaz", `"\u001ffoo\u001fbar\u001fbaz"`},
 	{"emoji \u2764\ufe0f!", `"emoji ❤️!"`},
+	{"\nplain text after escape", `"\nplain text after escape"`},
+	{"a\n", `"a\n"`},
+	{"\n\t\"plain", `"\n\t\"plain"`},
+	{"line1\nplain text\n\"quoted\"\\path\tend", `"line1\nplain text\n\"quoted\"\\path\tend"`},
+	{"\nplain\u2764\ufe0fend", `"\nplain❤️end"`},
+	{"\nplain\xffend", `"\nplain\ufffdend"`},
+	{"\nplain\x7fend", `"\nplain\u007fend"`},
+	{"\nplain\x01end", `"\nplain\u0001end"`},
 }
 
 var EncodeStringsTests = []struct {

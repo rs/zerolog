@@ -60,10 +60,11 @@ func BenchmarkAppendString(b *testing.B) {
 		"MultiBytesFirst":  `❤️aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`,
 		"MultiBytesMiddle": `aaaaaaaaaaaaaaaaaaaaaaaaa❤️aaaaaaaaaaaaaaaaaaaaaaaa`,
 		"MultiBytesLast":   `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa❤️`,
+		"Multiline":        "SELECT a, b, c\nFROM events\nWHERE org_id = $1 AND active = true\nORDER BY created_at DESC",
 	}
 	for name, str := range tests {
 		b.Run(name, func(b *testing.B) {
-			buf := make([]byte, 0, 100)
+			buf := make([]byte, 0, len(str)+32)
 			for i := 0; i < b.N; i++ {
 				_ = enc.AppendString(buf, str)
 			}
